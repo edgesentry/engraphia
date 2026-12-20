@@ -440,6 +440,42 @@ fn export_prompt_record(
     }
 }
 
+fn strip_expected_verdict(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(map) => {
+            map.remove("expected_verdict");
+            for child in map.values_mut() {
+                strip_expected_verdict(child);
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for child in items {
+                strip_expected_verdict(child);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Render a raw file for the Baseline 1 prompt. Mapping files carry ground-truth
+/// expected_verdict labels, so those keys are removed in memory before embedding;
+/// the file on disk is never modified.
+fn baseline_raw_file_content(rel: &str, content: String) -> Result<String, String> {
+    let is_mapping = Path::new(rel)
+        .file_name()
+        .is_some_and(|name| name == "mapping.json");
+    if !is_mapping {
+        return Ok(content);
+    }
+    let mut value: serde_json::Value = serde_json::from_str(&content)
+        .map_err(|error| format!("cannot parse mapping file {rel}: {error}"))?;
+    strip_expected_verdict(&mut value);
+    let mut pretty = serde_json::to_string_pretty(&value)
+        .map_err(|error| format!("cannot serialize mapping file {rel}: {error}"))?;
+    pretty.push('\n');
+    Ok(pretty)
+}
+
 pub fn export_baseline_raw_files_prompts(
     repo_root: &Path,
     suite: &EvalSuite,
@@ -461,6 +497,7 @@ pub fn export_baseline_raw_files_prompts(
         for rel in &ctx.raw_files {
             let content = fs::read_to_string(repo_root.join(rel))
                 .map_err(|error| format!("cannot read raw file {rel}: {error}"))?;
+            let content = baseline_raw_file_content(rel, content)?;
             prompt.push_str(&format!("=== FILE: {rel} ===\n{content}\n\n"));
         }
         out.push(export_prompt_record(

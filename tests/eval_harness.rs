@@ -288,3 +288,53 @@ fn missing_prediction_entry_is_scored_as_incorrect() {
     assert_eq!(summary.overall.provenance_trace_accuracy, 0.0);
     assert_eq!(summary.overall.verdict_correct, 0);
 }
+
+#[test]
+fn baseline_raw_files_prompts_exclude_mapping_expected_verdict() {
+    let root = repo_root();
+    let suite = load_eval_suite(root.join(EVAL_QUESTIONS_PATH)).expect("suite loads");
+    assert_eq!(suite.questions.len(), 20);
+
+    let mapping_on_disk =
+        fs::read_to_string(root.join("samples/mapping.json")).expect("samples mapping readable");
+    assert!(mapping_on_disk.contains("\"expected_verdict\""));
+
+    let raw_prompts = export_baseline_raw_files_prompts(root, &suite).expect("raw export succeeds");
+    assert_eq!(raw_prompts.len(), suite.questions.len());
+    for record in &raw_prompts {
+        assert!(
+            !record.prompt.contains("\"expected_verdict\""),
+            "Baseline 1 prompt {} must not embed mapping expected_verdict labels",
+            record.id
+        );
+        let (header, marker) = match record.dataset.as_str() {
+            "samples" => (
+                "=== FILE: samples/mapping.json ===",
+                "\"analysis_verifies_requirement\"",
+            ),
+            "nist_ctc_01" => (
+                "=== FILE: samples/public/nist_ctc_01/mapping.json ===",
+                "\"pmi_definition_links\"",
+            ),
+            _ => panic!("unexpected dataset for {}", record.id),
+        };
+        assert!(
+            record.prompt.contains(header),
+            "Baseline 1 prompt {} must embed its mapping file",
+            record.id
+        );
+        assert!(
+            record.prompt.contains(marker),
+            "Baseline 1 prompt {} must keep mapping link contents",
+            record.id
+        );
+        assert!(record
+            .included_files
+            .iter()
+            .any(|f| f.ends_with("mapping.json")));
+    }
+    // Stripping happens in memory only: the mapping file on disk is unchanged.
+    let mapping_after =
+        fs::read_to_string(root.join("samples/mapping.json")).expect("samples mapping readable");
+    assert_eq!(mapping_on_disk, mapping_after);
+}
