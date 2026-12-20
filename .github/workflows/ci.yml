@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Offline Rust tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install stable Rust with rustup
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup default stable
+
+      - name: Fetch locked dependencies
+        run: cargo fetch --locked
+
+      - name: Build offline
+        run: cargo build --locked --offline
+
+      - name: Test offline
+        run: cargo test --locked --offline
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Lint offline
+        run: cargo clippy --locked --offline --all-targets -- -D warnings
