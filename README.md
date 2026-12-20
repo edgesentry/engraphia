@@ -4,6 +4,12 @@ engraphia answers "which parts and analyses relate to this requirement?" across 
 
 ## Install
 
+From the Homebrew tap (prebuilt `macos-arm64` and `linux-x86_64` binaries):
+
+```bash
+brew install edgesentry/tap/engraphia
+```
+
 From crates.io:
 
 ```bash

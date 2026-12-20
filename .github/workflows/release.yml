@@ -306,3 +306,95 @@ jobs:
           else
             echo "${TAG} is already published"
           fi
+
+  tap:
+    needs: [prepare, build, publish]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: engraphia
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: edgesentry/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: homebrew-tap
+          fetch-depth: 0
+
+      - name: Render the formula, push a branch, and open or reuse a pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          ENGRAPHIA_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAP_PERMS="HOMEBREW_TAP_TOKEN needs Contents: write (to push branch release/engraphia-v${VERSION}, not main) and Pull requests: write (to open or reuse a pull request) on edgesentry/homebrew-tap."
+          if [[ -z "${HOMEBREW_TAP_TOKEN}" ]]; then
+            echo "error: HOMEBREW_TAP_TOKEN is missing. ${TAP_PERMS}" >&2
+            exit 1
+          fi
+
+          STAGE="$(mktemp -d)"
+          if ! gh release download "${TAG}" \
+            --repo "${ENGRAPHIA_REPO}" \
+            --pattern "engraphia-${VERSION}-*.tar.gz.sha256" \
+            --dir "${STAGE}"; then
+            echo "error: failed to download sha256 sidecars for ${TAG} from ${ENGRAPHIA_REPO}" >&2
+            exit 1
+          fi
+          MACOS_SHA="$(awk '{print $1}' "${STAGE}/engraphia-${VERSION}-macos-arm64.tar.gz.sha256")"
+          LINUX_SHA="$(awk '{print $1}' "${STAGE}/engraphia-${VERSION}-linux-x86_64.tar.gz.sha256")"
+          MACOS_URL="https://github.com/${ENGRAPHIA_REPO}/releases/download/${TAG}/engraphia-${VERSION}-macos-arm64.tar.gz"
+          LINUX_URL="https://github.com/${ENGRAPHIA_REPO}/releases/download/${TAG}/engraphia-${VERSION}-linux-x86_64.tar.gz"
+
+          BRANCH="release/engraphia-v${VERSION}"
+          cd homebrew-tap
+          git config user.name "Yohei Onishi"
+          git config user.email "407811+yohei1126@users.noreply.github.com"
+          git fetch origin
+          if git ls-remote --exit-code origin "refs/heads/${BRANCH}" >/dev/null; then
+            git checkout -B "${BRANCH}" "origin/${BRANCH}"
+          else
+            git checkout -b "${BRANCH}" origin/main
+          fi
+
+          python3 ../engraphia/scripts/render-tap-formula.py \
+            --formula Formula/engraphia.rb \
+            --readme README.md \
+            --version "${VERSION}" \
+            --macos-url "${MACOS_URL}" \
+            --macos-sha256 "${MACOS_SHA}" \
+            --linux-url "${LINUX_URL}" \
+            --linux-sha256 "${LINUX_SHA}"
+
+          git add Formula/engraphia.rb README.md
+          if git diff --cached --quiet; then
+            echo "tap already up to date on ${BRANCH}"
+          else
+            git commit -m "Update engraphia to ${TAG}."
+            if ! git push -u origin "HEAD:${BRANCH}"; then
+              echo "error: failed to push ${BRANCH} to edgesentry/homebrew-tap. ${TAP_PERMS}" >&2
+              exit 1
+            fi
+          fi
+
+          PR_URL="$(GH_TOKEN="${HOMEBREW_TAP_TOKEN}" gh pr list --repo edgesentry/homebrew-tap --head "${BRANCH}" --state open --json url --jq '.[0].url // empty')"
+          if [[ -n "${PR_URL}" ]]; then
+            echo "reusing ${PR_URL}"
+          elif git diff --quiet origin/main...HEAD; then
+            echo "tap main already has this formula; no pull request needed"
+          else
+            if ! GH_TOKEN="${HOMEBREW_TAP_TOKEN}" gh pr create \
+              --repo edgesentry/homebrew-tap \
+              --base main \
+              --head "${BRANCH}" \
+              --title "Update engraphia to ${TAG}." \
+              --body "Install engraphia ${TAG} from the macOS Apple Silicon and Linux x86_64 release archives. The formula has no rust build dependency."; then
+              echo "error: failed to open a pull request on edgesentry/homebrew-tap. ${TAP_PERMS}" >&2
+              exit 1
+            fi
+          fi
