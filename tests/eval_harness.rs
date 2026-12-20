@@ -1,9 +1,9 @@
 use engraphia::{
     export_baseline_raw_files_prompts, export_baseline_text2cypher_prompts, load_eval_suite,
-    render_summary_markdown, resolve_git_commits, run_integrated_eval, score_predictions,
-    EvalPrediction, EvalPrioraRef, EvalProvenance, EvalTokenUsage, EvalVerdict, GitCommits,
-    BASELINE_RAW_FILES, BASELINE_TEXT2CYPHER, EVAL_CATEGORIES, EVAL_DATASETS, EVAL_QUESTIONS_PATH,
-    TOKEN_ESTIMATOR_ID,
+    render_summary_markdown, resolve_git_commits, resolve_git_commits_with_overrides,
+    run_integrated_eval, score_predictions, EvalPrediction, EvalPrioraRef, EvalProvenance,
+    EvalTokenUsage, EvalVerdict, GitCommits, BASELINE_RAW_FILES, BASELINE_TEXT2CYPHER,
+    EVAL_CATEGORIES, EVAL_DATASETS, EVAL_QUESTIONS_PATH, TOKEN_ESTIMATOR_ID,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -16,7 +16,7 @@ fn repo_root() -> &'static Path {
 fn sample_commits() -> GitCommits {
     GitCommits {
         engraphia: "0792d615559cc091e55c9b46908fc806670e1e3b".to_string(),
-        ontographia: "f354418ae65a25d0e912591d5d41e70ed8c1bfb3".to_string(),
+        ontographia: "crates.io:0.2.0".to_string(),
         priora: "3a2d4394c7bef9ae09cc10a93f88a610d68fe807".to_string(),
     }
 }
@@ -270,11 +270,17 @@ fn resolve_git_commits_captures_engraphia_and_ontographia_hashes() {
     let commits = resolve_git_commits(repo_root(), None, None, Some("large-20261218"));
     assert_eq!(commits.engraphia.len(), 40);
     assert!(commits.engraphia.bytes().all(|b| b.is_ascii_hexdigit()));
-    assert_eq!(
-        commits.ontographia,
-        "f354418ae65a25d0e912591d5d41e70ed8c1bfb3"
-    );
+    assert_eq!(commits.ontographia, "crates.io:0.2.0");
     assert_eq!(commits.priora, "large-20261218");
+
+    let overridden = resolve_git_commits_with_overrides(
+        repo_root(),
+        None,
+        Some("abc123def456"),
+        None,
+        Some("large-20261218"),
+    );
+    assert_eq!(overridden.ontographia, "abc123def456");
 }
 
 #[test]

@@ -1,0 +1,407 @@
+# Manual release only (workflow_dispatch). Never runs on push or release events.
+# Run from main with no changes: bump=auto, notes from gh release create
+# --generate-notes. An optional bump input of patch, minor, or major overrides
+# the commit rule. The version is computed from the last v* tag, then Cargo.toml
+# and Cargo.lock are committed to main.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump; auto uses commits since the last v* tag"
+        required: false
+        type: choice
+        options:
+          - auto
+          - patch
+          - minor
+          - major
+        default: auto
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Verify branch
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_NAME}" != "main" ]]; then
+            echo "error: release must run from main (got ${GITHUB_REF_NAME})" >&2
+            exit 1
+          fi
+
+      - name: Generate token
+        id: generate_token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.generate_token.outputs.token }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Prepare git metadata
+        run: |
+          set -euo pipefail
+          git config user.name "Yohei Onishi"
+          git config user.email "407811+yohei1126@users.noreply.github.com"
+          git fetch --tags --force
+
+      - name: Detect release commit
+        id: guard
+        run: |
+          set -euo pipefail
+          HEAD_SUBJECT="$(git log -1 --pretty=%s)"
+          if [[ "${HEAD_SUBJECT}" == chore\(release\):* ]]; then
+            echo "is_release_commit=true" >> "${GITHUB_OUTPUT}"
+            echo "Release commit detected, skipping version bump."
+          else
+            echo "is_release_commit=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Compute next version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+          IS_RELEASE_COMMIT: ${{ steps.guard.outputs.is_release_commit }}
+        run: |
+          set -euo pipefail
+          python3 scripts/compute-next-version.py --from-git --bump "${BUMP:-auto}" | tee "${RUNNER_TEMP}/semver.txt"
+          CURRENT_VERSION="$(awk -F= '$1=="current_version" {print $2}' "${RUNNER_TEMP}/semver.txt")"
+          NEXT_VERSION="$(awk -F= '$1=="next_version" {print $2}' "${RUNNER_TEMP}/semver.txt")"
+          if [[ "${IS_RELEASE_COMMIT}" == "true" ]]; then
+            VERSION="${CURRENT_VERSION}"
+          else
+            VERSION="${NEXT_VERSION}"
+          fi
+          if [[ -z "${VERSION}" ]]; then
+            echo "error: computed version is empty" >&2
+            exit 1
+          fi
+          {
+            cat "${RUNNER_TEMP}/semver.txt"
+            echo "version=${VERSION}"
+            echo "tag=v${VERSION}"
+          } >> "${GITHUB_OUTPUT}"
+          echo "releasing ${VERSION} (release commit=${IS_RELEASE_COMMIT})"
+
+      - name: Fail if tag already exists
+        if: ${{ steps.guard.outputs.is_release_commit != 'true' }}
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if git show-ref --verify --quiet "refs/tags/${TAG}" || \
+             git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+            echo "Tag ${TAG} already exists. Merge more commits to bump the version before releasing." >&2
+            exit 1
+          fi
+
+      - name: Update Cargo.toml and Cargo.lock
+        if: ${{ steps.guard.outputs.is_release_commit != 'true' && steps.version.outputs.next_version != steps.version.outputs.current_version }}
+        env:
+          NEXT_VERSION: ${{ steps.version.outputs.next_version }}
+        run: |
+          set -euo pipefail
+          python3 scripts/set-package-version.py "${NEXT_VERSION}"
+
+      - name: Commit version bump
+        if: ${{ steps.guard.outputs.is_release_commit != 'true' && steps.version.outputs.next_version != steps.version.outputs.current_version }}
+        env:
+          NEXT_VERSION: ${{ steps.version.outputs.next_version }}
+        run: |
+          set -euo pipefail
+          git add Cargo.toml Cargo.lock
+          git commit -m "chore(release): v${NEXT_VERSION} [skip ci]"
+
+      - name: Push release commit to main
+        if: ${{ steps.guard.outputs.is_release_commit != 'true' && steps.version.outputs.next_version != steps.version.outputs.current_version }}
+        run: |
+          set -euo pipefail
+          git push origin HEAD:main
+
+      - name: Create and push the annotated tag
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          HEAD="$(git rev-parse HEAD)"
+          if git ls-remote --exit-code origin "refs/tags/${TAG}" >/dev/null; then
+            git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}"
+            EXISTING="$(git rev-parse "${TAG}^{commit}")"
+            if [[ "${EXISTING}" != "${HEAD}" ]]; then
+              echo "error: tag ${TAG} already exists at ${EXISTING}, which is not this commit ${HEAD}" >&2
+              exit 1
+            fi
+            echo "tag ${TAG} already points at ${HEAD}; skipping tag create"
+          else
+            git tag -a "${TAG}" -m "engraphia ${TAG}"
+            git push origin "refs/tags/${TAG}"
+            echo "created and pushed annotated tag ${TAG} at ${HEAD}"
+          fi
+
+  prepare:
+    needs: bump
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ needs.bump.outputs.version }}
+      tag: ${{ needs.bump.outputs.tag }}
+      already_published: ${{ steps.release.outputs.already_published }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.bump.outputs.tag }}
+          fetch-tags: true
+
+      - name: Create the GitHub Release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.bump.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # Releases are immutable once published, so assets go onto a draft
+          # and the publish job makes it public after every build succeeds.
+          ALREADY_PUBLISHED=false
+          if IS_DRAFT="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [[ "${IS_DRAFT}" == "true" ]]; then
+              echo "draft release ${TAG} already exists; leaving notes unchanged"
+            else
+              ALREADY_PUBLISHED=true
+              echo "release ${TAG} is already published; leaving notes and assets unchanged"
+            fi
+          else
+            gh release create "${TAG}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "${TAG}" \
+              --generate-notes \
+              --verify-tag \
+              --draft
+          fi
+          echo "already_published=${ALREADY_PUBLISHED}" >> "${GITHUB_OUTPUT}"
+
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            platform: macos-arm64
+            arch: arm64
+          - os: ubuntu-latest
+            platform: linux-x86_64
+            arch: x86_64
+          - os: ubuntu-24.04-arm
+            platform: linux-arm64
+            arch: aarch64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - name: Check runner architecture
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          got="$(uname -m)"
+          if [[ "${got}" != "${EXPECTED_ARCH}" ]]; then
+            echo "error: expected uname -m ${EXPECTED_ARCH} on ${{ matrix.os }}, got ${got}" >&2
+            exit 1
+          fi
+
+      - name: Install Rust 1.99 or later
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          python3 - <<'PY'
+          import re
+          import subprocess
+          import sys
+
+          out = subprocess.check_output(["rustc", "--version"], text=True).strip()
+          print(out)
+          match = re.search(r"rustc (\d+)\.(\d+)", out)
+          if not match or (int(match.group(1)), int(match.group(2))) < (1, 99):
+              sys.exit(f"error: rustc must be 1.99 or later, got {out}")
+          PY
+
+      - name: Build, package, and upload the archive
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          PLATFORM: ${{ matrix.platform }}
+          ALREADY_PUBLISHED: ${{ needs.prepare.outputs.already_published }}
+        run: |
+          set -euo pipefail
+          cargo build --release --locked
+          BIN="target/release/engraphia"
+          test -f "${BIN}"
+          strip "${BIN}" || true
+          ARCHIVE="engraphia-${VERSION}-${PLATFORM}.tar.gz"
+          export COPYFILE_DISABLE=1
+          tar -czf "${ARCHIVE}" -C target/release engraphia
+          gzip -t "${ARCHIVE}"
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum "${ARCHIVE}" | tee "${ARCHIVE}.sha256"
+          else
+            shasum -a 256 "${ARCHIVE}" | tee "${ARCHIVE}.sha256"
+          fi
+          SHA="$(awk '{print $1}' "${ARCHIVE}.sha256")"
+          if [[ ! "${SHA}" =~ ^[0-9a-fA-F]{64}$ ]]; then
+            echo "error: unexpected sha256 value: ${SHA}" >&2
+            exit 1
+          fi
+          if [[ "${ALREADY_PUBLISHED}" == "true" ]]; then
+            echo "release ${TAG} is already published; leaving assets unchanged"
+          else
+            gh release upload "${TAG}" "${ARCHIVE}" "${ARCHIVE}.sha256" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --clobber
+          fi
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          ALREADY_PUBLISHED: ${{ needs.prepare.outputs.already_published }}
+        run: |
+          set -euo pipefail
+          if [[ "${ALREADY_PUBLISHED}" == "true" ]]; then
+            echo "release ${TAG} is already published; leaving notes and assets unchanged"
+            exit 0
+          fi
+          ASSETS="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json assets --jq '.assets[].name')"
+          for name in "engraphia-${VERSION}-macos-arm64.tar.gz" "engraphia-${VERSION}-linux-x86_64.tar.gz" "engraphia-${VERSION}-linux-arm64.tar.gz"; do
+            for file in "${name}" "${name}.sha256"; do
+              if ! grep -qxF "${file}" <<<"${ASSETS}"; then
+                echo "error: ${file} is missing from draft release ${TAG}; not publishing" >&2
+                exit 1
+              fi
+            done
+          done
+          if [[ "$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json isDraft --jq .isDraft)" == "true" ]]; then
+            gh release edit "${TAG}" --repo "${GITHUB_REPOSITORY}" --draft=false
+            echo "published ${TAG}"
+          else
+            echo "${TAG} is already published"
+          fi
+
+  tap:
+    needs: [prepare, build, publish]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: engraphia
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: edgesentry/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: homebrew-tap
+          fetch-depth: 0
+
+      - name: Render the formula, push a branch, and open or reuse a pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          ENGRAPHIA_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAP_PERMS="HOMEBREW_TAP_TOKEN needs Contents: write (to push branch release/engraphia-v${VERSION}, not main) and Pull requests: write (to open or reuse a pull request) on edgesentry/homebrew-tap."
+          if [[ -z "${HOMEBREW_TAP_TOKEN}" ]]; then
+            echo "error: HOMEBREW_TAP_TOKEN is missing. ${TAP_PERMS}" >&2
+            exit 1
+          fi
+
+          STAGE="$(mktemp -d)"
+          if ! gh release download "${TAG}" \
+            --repo "${ENGRAPHIA_REPO}" \
+            --pattern "engraphia-${VERSION}-*.tar.gz.sha256" \
+            --dir "${STAGE}"; then
+            echo "error: failed to download sha256 sidecars for ${TAG} from ${ENGRAPHIA_REPO}" >&2
+            exit 1
+          fi
+          MACOS_SHA="$(awk '{print $1}' "${STAGE}/engraphia-${VERSION}-macos-arm64.tar.gz.sha256")"
+          LINUX_SHA="$(awk '{print $1}' "${STAGE}/engraphia-${VERSION}-linux-x86_64.tar.gz.sha256")"
+          LINUX_ARM64_SHA="$(awk '{print $1}' "${STAGE}/engraphia-${VERSION}-linux-arm64.tar.gz.sha256")"
+          MACOS_URL="https://github.com/${ENGRAPHIA_REPO}/releases/download/${TAG}/engraphia-${VERSION}-macos-arm64.tar.gz"
+          LINUX_URL="https://github.com/${ENGRAPHIA_REPO}/releases/download/${TAG}/engraphia-${VERSION}-linux-x86_64.tar.gz"
+          LINUX_ARM64_URL="https://github.com/${ENGRAPHIA_REPO}/releases/download/${TAG}/engraphia-${VERSION}-linux-arm64.tar.gz"
+
+          BRANCH="release/engraphia-v${VERSION}"
+          cd homebrew-tap
+          git config user.name "Yohei Onishi"
+          git config user.email "407811+yohei1126@users.noreply.github.com"
+          git fetch origin
+          if git ls-remote --exit-code origin "refs/heads/${BRANCH}" >/dev/null; then
+            git checkout -B "${BRANCH}" "origin/${BRANCH}"
+          else
+            git checkout -b "${BRANCH}" origin/main
+          fi
+
+          python3 ../engraphia/scripts/render-tap-formula.py \
+            --formula Formula/engraphia.rb \
+            --readme README.md \
+            --version "${VERSION}" \
+            --macos-url "${MACOS_URL}" \
+            --macos-sha256 "${MACOS_SHA}" \
+            --linux-url "${LINUX_URL}" \
+            --linux-sha256 "${LINUX_SHA}" \
+            --linux-arm64-url "${LINUX_ARM64_URL}" \
+            --linux-arm64-sha256 "${LINUX_ARM64_SHA}"
+
+          git add Formula/engraphia.rb README.md
+          if git diff --cached --quiet; then
+            echo "tap already up to date on ${BRANCH}"
+          else
+            git commit -m "Update engraphia to ${TAG}."
+            if ! git push -u origin "HEAD:${BRANCH}"; then
+              echo "error: failed to push ${BRANCH} to edgesentry/homebrew-tap. ${TAP_PERMS}" >&2
+              exit 1
+            fi
+          fi
+
+          PR_URL="$(GH_TOKEN="${HOMEBREW_TAP_TOKEN}" gh pr list --repo edgesentry/homebrew-tap --head "${BRANCH}" --state open --json url --jq '.[0].url // empty')"
+          if [[ -n "${PR_URL}" ]]; then
+            echo "reusing ${PR_URL}"
+          elif git diff --quiet origin/main...HEAD; then
+            echo "tap main already has this formula; no pull request needed"
+          else
+            if ! GH_TOKEN="${HOMEBREW_TAP_TOKEN}" gh pr create \
+              --repo edgesentry/homebrew-tap \
+              --base main \
+              --head "${BRANCH}" \
+              --title "Update engraphia to ${TAG}." \
+              --body "Install engraphia ${TAG} from the macOS Apple Silicon and Linux x86_64 and arm64 release archives. The formula has no rust build dependency."; then
+              echo "error: failed to open a pull request on edgesentry/homebrew-tap. ${TAP_PERMS}" >&2
+              exit 1
+            fi
+          fi

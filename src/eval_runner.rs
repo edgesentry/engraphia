@@ -585,30 +585,47 @@ fn git_head_commit(dir: &Path) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
-fn cargo_toml_ontographia_rev(repo_root: &Path) -> Option<String> {
+fn cargo_toml_ontographia_ref(repo_root: &Path) -> Option<String> {
     let raw = fs::read_to_string(repo_root.join("Cargo.toml")).ok()?;
     for line in raw.lines() {
-        if line.contains("ontographia-core") && line.contains("rev =") {
-            let after = line.split("rev =").nth(1)?;
+        let trimmed = line.trim();
+        if !trimmed.starts_with("ontographia-core") {
+            continue;
+        }
+        if trimmed.contains("rev =") {
+            let after = trimmed.split("rev =").nth(1)?;
             let rev = after.split('"').nth(1)?.trim().to_string();
             if !rev.is_empty() {
                 return Some(rev);
+            }
+        }
+        if let Some((_, rhs)) = trimmed.split_once('=') {
+            let version_raw = if rhs.contains("version =") {
+                rhs.split("version =").nth(1)?.split('"').nth(1)?
+            } else {
+                rhs.split('"').nth(1)?
+            };
+            let version = version_raw.trim().trim_start_matches('=');
+            if !version.is_empty() {
+                return Some(format!("crates.io:{version}"));
             }
         }
     }
     None
 }
 
-pub fn resolve_git_commits(
+pub fn resolve_git_commits_with_overrides(
     repo_root: &Path,
     ontographia_dir: Option<&Path>,
+    ontographia_commit_override: Option<&str>,
     priora_dir: Option<&Path>,
     priora_snapshot_override: Option<&str>,
 ) -> GitCommits {
     let engraphia = git_head_commit(repo_root).unwrap_or_else(|| "unknown".to_string());
     let ontographia = ontographia_dir
         .and_then(git_head_commit)
-        .or_else(|| cargo_toml_ontographia_rev(repo_root))
+        .or_else(|| ontographia_commit_override.map(str::to_string))
+        .or_else(|| cargo_toml_ontographia_ref(repo_root))
         .unwrap_or_else(|| "unknown".to_string());
     let priora = priora_dir
         .and_then(git_head_commit)
@@ -619,4 +636,19 @@ pub fn resolve_git_commits(
         ontographia,
         priora,
     }
+}
+
+pub fn resolve_git_commits(
+    repo_root: &Path,
+    ontographia_dir: Option<&Path>,
+    priora_dir: Option<&Path>,
+    priora_snapshot_override: Option<&str>,
+) -> GitCommits {
+    resolve_git_commits_with_overrides(
+        repo_root,
+        ontographia_dir,
+        None,
+        priora_dir,
+        priora_snapshot_override,
+    )
 }
