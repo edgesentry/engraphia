@@ -1,0 +1,52 @@
+{
+  "format": "priora-attribution",
+  "version": "1",
+  "catalogs": [
+    {
+      "name": "Hugging Face Hub (LeRobot datasets and models)",
+      "source_url": "https://huggingface.co",
+      "license": "per-repository (see source entries)"
+    },
+    {
+      "name": "GitHub public repositories",
+      "source_url": "https://github.com",
+      "license": "per-repository (see source entries)"
+    },
+    {
+      "name": "MuJoCo Menagerie",
+      "source_url": "https://github.com/google-deepmind/mujoco_menagerie",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "TheRobotStudio/SO-ARM100",
+      "source_url": "https://github.com/TheRobotStudio/SO-ARM100",
+      "license": "Apache-2.0"
+    }
+  ],
+  "sources": [
+    {
+      "id": "0mrrabbit0/so101_place_block_in_drawer",
+      "kind": "Dataset",
+      "source_url": "https://huggingface.co/datasets/0mrrabbit0/so101_place_block_in_drawer",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "BabyAlex/act_so101_policy",
+      "kind": "Model",
+      "source_url": "https://huggingface.co/BabyAlex/act_so101_policy",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "SO-101",
+      "kind": "Robot",
+      "source_url": "https://github.com/TheRobotStudio/SO-ARM100/tree/141aea7bcac2744d92998e30268c413202a56f96",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "robotstudio_so101",
+      "kind": "SimulationAsset",
+      "source_url": "https://github.com/google-deepmind/mujoco_menagerie/tree/3abca2e302625cec9429c49806121ea2855cef81/robotstudio_so101",
+      "license": "Apache-2.0"
+    }
+  ]
+}

@@ -49,11 +49,23 @@ pub struct AnalysisAnswerRow {
     pub verdict: Verdict,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PrioraNodeAnswerRow {
+    pub snapshot_id: String,
+    pub node_id: String,
+    pub node_kind: String,
+    pub source_url: String,
+    pub license: String,
+    pub source: SourceReference,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RequirementAnswer {
     pub requirement: RequirementDetails,
     pub parts: Vec<PartAnswerRow>,
     pub analyses: Vec<AnalysisAnswerRow>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub priora_nodes: Vec<PrioraNodeAnswerRow>,
     pub overall_verdict: Verdict,
 }
 

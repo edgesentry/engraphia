@@ -1,6 +1,7 @@
 use crate::intent_query::{
     compile_intent_file_with_ontology, CompiledIntentQuery,
     ANALYSES_VERIFYING_REQUIREMENT_INTENT_PATH, PARTS_FOR_REQUIREMENT_INTENT_PATH,
+    PRIORA_FOR_REQUIREMENT_INTENT_PATH,
 };
 use crate::prov::{
     emit_answer_provenance, evaluation_activity_iri, verdict_entity_iri, ProvenanceOptions,
@@ -8,15 +9,15 @@ use crate::prov::{
 };
 use crate::turtle_merge::merge_turtle;
 use crate::verdict::{
-    evaluate_requirement_verdict, AnalysisAnswerRow, PartAnswerRow, RequirementAnswer,
-    RequirementDetails, SourceReference, Verdict,
+    evaluate_requirement_verdict, AnalysisAnswerRow, PartAnswerRow, PrioraNodeAnswerRow,
+    RequirementAnswer, RequirementDetails, SourceReference, Verdict,
 };
 use ontographia_core::com::CanonicalOntology;
 use ontographia_core::emit::Dialect;
 use ontographia_core::intent::Intent;
 use ontographia_core::prov::{
-    emit_query_provenance, percent_encode, QueryProvenance, QueryProvenanceInput, ReferencedNode,
-    ONTOGRAPHIA_QUERY_BASE_IRI,
+    emit_query_provenance, percent_encode, priora_node_iri, priora_snapshot_iri, QueryProvenance,
+    QueryProvenanceInput, ReferencedNode, ONTOGRAPHIA_QUERY_BASE_IRI,
 };
 use relate::{Connection, Database, QueryResult, Value};
 use serde_json::{Map as JsonMap, Number as JsonNumber, Value as JsonValue};
@@ -26,6 +27,7 @@ use std::path::Path;
 pub const REQUIREMENT_BY_ID_ROLE: &str = "requirement_by_id";
 pub const PARTS_FOR_REQUIREMENT_ROLE: &str = "parts_for_requirement";
 pub const ANALYSES_VERIFYING_REQUIREMENT_ROLE: &str = "analyses_verifying_requirement";
+pub const PRIORA_FOR_REQUIREMENT_ROLE: &str = "priora_for_requirement";
 
 const REQUIREMENT_COLUMNS: [&str; 9] = [
     "requirement_id",
@@ -69,6 +71,25 @@ const ANALYSIS_COLUMNS: [&str; 15] = [
     "analysis_source_file",
     "analysis_source_identifier",
     "analysis_source_sha256",
+];
+const PRIORA_COLUMNS: [&str; 17] = [
+    "requirement_id",
+    "requirement_threshold_value",
+    "requirement_threshold_unit",
+    "requirement_threshold_operator",
+    "requirement_threshold_min",
+    "requirement_threshold_max",
+    "requirement_source_file",
+    "requirement_source_identifier",
+    "requirement_source_sha256",
+    "priora_snapshot_id",
+    "priora_node_id",
+    "priora_node_kind",
+    "priora_source_url",
+    "priora_license",
+    "priora_source_file",
+    "priora_source_identifier",
+    "priora_source_sha256",
 ];
 
 #[derive(Debug, Clone, PartialEq)]
@@ -233,6 +254,44 @@ fn sort_parts(rows: &mut [PartAnswerRow]) {
     });
 }
 
+fn decode_priora_row(
+    row: &[Value],
+    requirement: &RequirementDetails,
+) -> Result<PrioraNodeAnswerRow, String> {
+    check_requirement_projection(row, requirement, PRIORA_FOR_REQUIREMENT_INTENT_PATH)?;
+    Ok(PrioraNodeAnswerRow {
+        snapshot_id: string_at(row, 9, "priora_snapshot_id")?,
+        node_id: string_at(row, 10, "priora_node_id")?,
+        node_kind: string_at(row, 11, "priora_node_kind")?,
+        source_url: string_at(row, 12, "priora_source_url")?,
+        license: string_at(row, 13, "priora_license")?,
+        source: source_at(row, 14, "priora")?,
+    })
+}
+
+fn sort_priora_nodes(rows: &mut [PrioraNodeAnswerRow]) {
+    rows.sort_by(|left, right| {
+        (
+            left.snapshot_id.as_str(),
+            left.node_id.as_str(),
+            left.node_kind.as_str(),
+            left.source_url.as_str(),
+            left.source.source_file.as_str(),
+            left.source.source_identifier.as_str(),
+            left.source.source_sha256.as_str(),
+        )
+            .cmp(&(
+                right.snapshot_id.as_str(),
+                right.node_id.as_str(),
+                right.node_kind.as_str(),
+                right.source_url.as_str(),
+                right.source.source_file.as_str(),
+                right.source.source_identifier.as_str(),
+                right.source.source_sha256.as_str(),
+            ))
+    });
+}
+
 fn sort_analyses(rows: &mut [AnalysisAnswerRow]) {
     rows.sort_by(|left, right| {
         (
@@ -301,6 +360,7 @@ fn answer_with_optional_traces(
     requirement_query: &CompiledIntentQuery,
     parts_query: &CompiledIntentQuery,
     analyses_query: &CompiledIntentQuery,
+    priora_query: &CompiledIntentQuery,
     capture_traces: bool,
 ) -> Result<(RequirementAnswer, Vec<ExecutedIntentQuery>), String> {
     let mut conn = database
@@ -367,16 +427,32 @@ fn answer_with_optional_traces(
         })
         .transpose()?;
 
+    let priora_result = execute_compiled(&mut conn, priora_query)?;
+    expect_columns(&priora_result, &PRIORA_COLUMNS, &priora_query.intent_path)?;
+    let mut priora_nodes = priora_result
+        .rows
+        .iter()
+        .map(|row| decode_priora_row(row, &requirement))
+        .collect::<Result<Vec<_>, String>>()?;
+    sort_priora_nodes(&mut priora_nodes);
+    priora_nodes.dedup_by(|left, right| {
+        left.snapshot_id == right.snapshot_id && left.node_id == right.node_id
+    });
+    let priora_trace = capture_traces
+        .then(|| trace_result(PRIORA_FOR_REQUIREMENT_ROLE, priora_query, &priora_result))
+        .transpose()?;
+
     let overall_verdict = evaluate_requirement_verdict(&requirement, &mut analyses);
     let answer = RequirementAnswer {
         requirement,
         parts,
         analyses,
+        priora_nodes,
         overall_verdict,
     };
-    let traces = match (requirement_trace, part_trace, analysis_trace) {
-        (Some(requirement), Some(parts), Some(analyses)) => {
-            vec![requirement, parts, analyses]
+    let traces = match (requirement_trace, part_trace, analysis_trace, priora_trace) {
+        (Some(requirement), Some(parts), Some(analyses), Some(priora)) => {
+            vec![requirement, parts, analyses, priora]
         }
         _ => Vec::new(),
     };
@@ -389,6 +465,7 @@ pub(crate) fn answer_with_compiled_queries(
     requirement_query: &CompiledIntentQuery,
     parts_query: &CompiledIntentQuery,
     analyses_query: &CompiledIntentQuery,
+    priora_query: &CompiledIntentQuery,
 ) -> Result<RequirementAnswer, String> {
     answer_with_optional_traces(
         database,
@@ -396,6 +473,7 @@ pub(crate) fn answer_with_compiled_queries(
         requirement_query,
         parts_query,
         analyses_query,
+        priora_query,
         false,
     )
     .map(|(answer, _)| answer)
@@ -422,12 +500,18 @@ pub fn answer_requirement_question_with_query_traces(
         ontology,
         requirement_id,
     )?;
+    let priora_query = compile_intent_file_with_ontology(
+        intents_dir.join("priora_for_requirement.json"),
+        ontology,
+        requirement_id,
+    )?;
     answer_with_optional_traces(
         database,
         requirement_id,
         &requirement_query,
         &parts_query,
         &analyses_query,
+        &priora_query,
         true,
     )
 }
@@ -450,6 +534,9 @@ fn referenced_nodes(
                     .iter()
                     .map(|analysis| analysis.analysis_id.clone()),
             );
+        }
+        PRIORA_FOR_REQUIREMENT_ROLE => {
+            ids.extend(answer.parts.iter().map(|part| part.part_id.clone()));
         }
         role => return Err(format!("unknown executed Intent query role {role}")),
     }
@@ -528,6 +615,16 @@ pub fn emit_joined_provenance(
             )
         })?;
         let answer_iri = format!("{run_base}#answer");
+        let execution_iri = format!("{run_base}#execution");
+        if trace.role == PRIORA_FOR_REQUIREMENT_ROLE {
+            for node in &answer.priora_nodes {
+                let p_snapshot = priora_snapshot_iri(&node.snapshot_id);
+                let p_node = priora_node_iri(&node.snapshot_id, &node.node_id);
+                graph.add_iri(&execution_iri, "prov:used", &p_snapshot);
+                graph.add_iri(&execution_iri, "prov:used", &p_node);
+                graph.add_iri(&answer_iri, "prov:wasDerivedFrom", &p_node);
+            }
+        }
         graph.add_iri(&evaluation, "prov:used", &answer_iri);
         graph.add_iri(&verdict, "prov:wasDerivedFrom", &answer_iri);
     }

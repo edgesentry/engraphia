@@ -1,6 +1,6 @@
 use engraphia::{
     answer_requirement_question_with_intents_dir, answer_requirement_question_with_query_traces,
-    build_engineering_graph, emit_answer_provenance, emit_joined_provenance,
+    build_engineering_graph_with_priora_bundle, emit_answer_provenance, emit_joined_provenance,
     engineering_ontology_path, load_engineering_ontology_from_path, load_graph_into_relate,
     read_mapping, ProvenanceOptions, DEFAULT_SNAPSHOT_ID, ENGINEERING_ONTOLOGY_PATH,
 };
@@ -8,15 +8,16 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const USAGE: &str = "Usage: engraphia --samples-dir <path> --intents-dir <path> --requirement <id> [--ontology <path>] [--snapshot-id <id>] [--generated-at <iso8601>] [--prov-o] [--prov-out <path>] [--prov-only] [--prov-joined] [--prov-joined-out <path>]
+const USAGE: &str = "Usage: engraphia --samples-dir <path> --intents-dir <path> --requirement <id> [--ontology <path>] [--priora-bundle <dir>] [--snapshot-id <id>] [--generated-at <iso8601>] [--prov-o] [--prov-out <path>] [--prov-only] [--prov-joined] [--prov-joined-out <path>]
 
 Evaluate a requirement against the joined engineering samples.
 
 Options:
   --samples-dir <path>    Directory containing mapping.json and sample inputs
-  --intents-dir <path>    Directory containing the three Intent JSON files
+  --intents-dir <path>    Directory containing the four Intent JSON files
   --requirement <id>      Requirement identifier to evaluate
   --ontology <path>       LinkML ontology path (default: ontology/engineering.linkml.yaml)
+  --priora-bundle <dir>   External Priora snapshot directory (manifest.json + attribution.json)
   --snapshot-id <id>      PROV-O snapshot identifier (default: engraphia-samples)
   --generated-at <stamp>  Timestamp for prov:generatedAtTime
   --prov-o                Append PROV-O Turtle after the answer JSON
@@ -35,6 +36,7 @@ struct CliArgs {
     intents_dir: PathBuf,
     requirement: String,
     ontology: Option<PathBuf>,
+    priora_bundle: Option<PathBuf>,
     snapshot_id: String,
     generated_at: Option<String>,
     prov_o: bool,
@@ -60,6 +62,7 @@ fn parse_args(args: &[String]) -> Result<Option<CliArgs>, String> {
     let mut intents_dir = None;
     let mut requirement = None;
     let mut ontology = None;
+    let mut priora_bundle = None;
     let mut snapshot_id = DEFAULT_SNAPSHOT_ID.to_string();
     let mut generated_at = None;
     let mut prov_o = false;
@@ -88,6 +91,13 @@ fn parse_args(args: &[String]) -> Result<Option<CliArgs>, String> {
             "--requirement" => requirement = Some(value_after(args, &mut index, "--requirement")?),
             "--ontology" => {
                 ontology = Some(PathBuf::from(value_after(args, &mut index, "--ontology")?))
+            }
+            "--priora-bundle" => {
+                priora_bundle = Some(PathBuf::from(value_after(
+                    args,
+                    &mut index,
+                    "--priora-bundle",
+                )?))
             }
             "--snapshot-id" => snapshot_id = value_after(args, &mut index, "--snapshot-id")?,
             "--generated-at" => {
@@ -137,6 +147,7 @@ fn parse_args(args: &[String]) -> Result<Option<CliArgs>, String> {
         intents_dir: intents_dir.expect("required option was checked"),
         requirement,
         ontology,
+        priora_bundle,
         snapshot_id,
         generated_at,
         prov_o,
@@ -237,7 +248,16 @@ fn execute(args: CliArgs) -> Result<(), String> {
     let ontology_path = args.ontology.unwrap_or_else(default_ontology_path);
     let ontology = load_engineering_ontology_from_path(&ontology_path)?;
     let (base_dir, mapping_path) = resolve_mapping_location(&samples_dir)?;
-    let graph = build_engineering_graph(&base_dir, &mapping_path)?;
+    let priora_bundle_dir = args
+        .priora_bundle
+        .as_deref()
+        .map(|dir| canonical_directory(dir, "--priora-bundle"))
+        .transpose()?;
+    let graph = build_engineering_graph_with_priora_bundle(
+        &base_dir,
+        &mapping_path,
+        priora_bundle_dir.as_deref(),
+    )?;
     let database = load_graph_into_relate(&graph, &ontology)?;
     let joined_needed = args.prov_joined || args.prov_joined_out.is_some();
     let (answer, traces) = if joined_needed {

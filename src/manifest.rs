@@ -68,7 +68,10 @@ pub fn validate_manifest_metadata(manifest: &Value, base_dir: &Path) -> Result<(
             .map(str::to_string)
             .unwrap_or_else(|| format!("files[{index}]"));
         let source = nonempty_string(entry, "source");
-        if !matches!(source, Some("self-made") | Some("self-generated")) {
+        if !matches!(
+            source,
+            Some("self-made") | Some("self-generated") | Some("priora-snapshot-excerpt")
+        ) {
             errors.push(format!(
                 "manifest entry {label} has missing or invalid source"
             ));

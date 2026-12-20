@@ -124,5 +124,24 @@
       "reqif_spec_object_identifier": "ENG-REQ-002",
       "expected_verdict": "fail"
     }
+  ],
+  "priora_snapshot": {
+    "manifest_file": "samples/priora/manifest.json",
+    "attribution_file": "samples/priora/attribution.json",
+    "snapshot_id": "large-20261218",
+    "manifest_sha256": "fc51d764eb5bc7aa4572ab06c4f367116ef280743d2b4df2e641e7a9f6007f39",
+    "attribution_sha256": "05fe534647c810786417e146f0357380548fce54783c01982dfe3edd3c4e3c88"
+  },
+  "part_references_priora": [
+    {
+      "step_product_id": "ENG-PLATE",
+      "priora_snapshot_id": "large-20261218",
+      "priora_node_id": "SO-101"
+    },
+    {
+      "step_product_id": "ENG-PLATE",
+      "priora_snapshot_id": "large-20261218",
+      "priora_node_id": "robotstudio_so101"
+    }
   ]
 }

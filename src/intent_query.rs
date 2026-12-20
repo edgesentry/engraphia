@@ -14,6 +14,7 @@ pub const REQUIREMENT_BY_ID_INTENT_PATH: &str = "intents/requirement_by_id.json"
 pub const PARTS_FOR_REQUIREMENT_INTENT_PATH: &str = "intents/parts_for_requirement.json";
 pub const ANALYSES_VERIFYING_REQUIREMENT_INTENT_PATH: &str =
     "intents/analyses_verifying_requirement.json";
+pub const PRIORA_FOR_REQUIREMENT_INTENT_PATH: &str = "intents/priora_for_requirement.json";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct CompiledIntentQuery {
@@ -223,6 +224,15 @@ pub fn compile_analyses_verifying_requirement(
     )
 }
 
+pub fn compile_priora_for_requirement(requirement_id: &str) -> Result<CompiledIntentQuery, String> {
+    let ontology = load_engineering_ontology()?;
+    compile_committed_intent_with_ontology(
+        PRIORA_FOR_REQUIREMENT_INTENT_PATH,
+        &ontology,
+        requirement_id,
+    )
+}
+
 pub fn answer_requirement_question_with_intents_dir(
     database: &Database,
     ontology: &CanonicalOntology,
@@ -244,12 +254,18 @@ pub fn answer_requirement_question_with_intents_dir(
         ontology,
         requirement_id,
     )?;
+    let priora_query = compile_intent_file_with_ontology(
+        intents_dir.join("priora_for_requirement.json"),
+        ontology,
+        requirement_id,
+    )?;
     answer_with_compiled_queries(
         database,
         requirement_id,
         &requirement_query,
         &parts_query,
         &analyses_query,
+        &priora_query,
     )
 }
 

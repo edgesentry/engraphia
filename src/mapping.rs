@@ -1,5 +1,8 @@
 use crate::common::{finish, nonempty_string, numeric_equal, parse_mapping_value, read_named_file};
-use crate::model::StepEntity;
+use crate::model::{Mapping, StepEntity};
+use crate::priora::{
+    load_priora_bundle_from_dir, load_priora_bundle_from_files, LoadedPrioraBundle,
+};
 use crate::reqif::parse_reqif_spec_objects;
 use crate::step::parse_step_entities;
 use serde_json::Value;
@@ -146,6 +149,9 @@ pub fn validate_mapping_identifiers(mapping_value: &Value, base_dir: &Path) -> R
             ));
         }
     }
+    if let Err(error) = validate_priora_mapping(&mapping, base_dir, None) {
+        errors.extend(error.lines().map(str::to_string));
+    }
     finish(errors)
 }
 
@@ -213,7 +219,121 @@ pub fn validate_mapping_links(mapping_value: &Value) -> Result<(), String> {
             ));
         }
     }
+    if !mapping.part_references_priora.is_empty() {
+        let Some(snapshot) = mapping.priora_snapshot.as_ref() else {
+            errors.push("mapping defines part_references_priora without priora_snapshot".into());
+            return finish(errors);
+        };
+        if snapshot.snapshot_id.is_empty() {
+            errors.push("priora_snapshot has an empty snapshot_id".into());
+        }
+        for link in &mapping.part_references_priora {
+            if !part_ids.contains(link.step_product_id.as_str()) {
+                errors.push(format!(
+                    "part_references_priora references unknown part {}",
+                    link.step_product_id
+                ));
+            }
+            if link.priora_snapshot_id != snapshot.snapshot_id {
+                errors.push(format!(
+                    "part_references_priora snapshot_id mismatch: expected {}, got {}",
+                    snapshot.snapshot_id, link.priora_snapshot_id
+                ));
+            }
+            if link.priora_node_id.is_empty() {
+                errors.push("part_references_priora has an empty priora_node_id".into());
+            }
+        }
+    }
     finish(errors)
+}
+
+pub(crate) fn load_and_validate_priora_bundle(
+    mapping: &Mapping,
+    base_dir: &Path,
+    priora_bundle_dir: Option<&Path>,
+) -> Result<Option<LoadedPrioraBundle>, String> {
+    let Some(snapshot) = mapping.priora_snapshot.as_ref() else {
+        if !mapping.part_references_priora.is_empty() {
+            return Err(
+                "mapping defines part_references_priora without priora_snapshot".to_string(),
+            );
+        }
+        return Ok(None);
+    };
+
+    let bundle = match priora_bundle_dir {
+        Some(dir) => load_priora_bundle_from_dir(dir)?,
+        None => load_priora_bundle_from_files(
+            &base_dir.join(&snapshot.manifest_file),
+            &snapshot.manifest_file,
+            &base_dir.join(&snapshot.attribution_file),
+            &snapshot.attribution_file,
+        )?,
+    };
+
+    let mut errors = Vec::new();
+    if bundle.manifest.snapshot_id != snapshot.snapshot_id {
+        errors.push(format!(
+            "Priora snapshot_id mismatch: mapping expects {}, bundle manifest has {}",
+            snapshot.snapshot_id, bundle.manifest.snapshot_id
+        ));
+    }
+    if priora_bundle_dir.is_none() {
+        if let Some(expected) = snapshot.manifest_sha256.as_deref() {
+            if bundle.manifest_source.sha256 != expected {
+                errors.push(format!(
+                    "Priora manifest sha256 mismatch for {}: mapping has {expected}, file has {}",
+                    snapshot.manifest_file, bundle.manifest_source.sha256
+                ));
+            }
+        }
+        if let Some(expected) = snapshot.attribution_sha256.as_deref() {
+            if bundle.attribution_source.sha256 != expected {
+                errors.push(format!(
+                    "Priora attribution sha256 mismatch for {}: mapping has {expected}, file has {}",
+                    snapshot.attribution_file, bundle.attribution_source.sha256
+                ));
+            }
+        }
+    }
+
+    let part_ids: BTreeSet<&str> = mapping
+        .parts
+        .iter()
+        .map(|part| part.step_product_id.as_str())
+        .collect();
+    for link in &mapping.part_references_priora {
+        if !part_ids.contains(link.step_product_id.as_str()) {
+            errors.push(format!(
+                "part_references_priora references unknown part {}",
+                link.step_product_id
+            ));
+        }
+        if link.priora_snapshot_id != snapshot.snapshot_id {
+            errors.push(format!(
+                "part_references_priora snapshot_id mismatch: expected {}, got {}",
+                snapshot.snapshot_id, link.priora_snapshot_id
+            ));
+        }
+        if !bundle.sources_by_id.contains_key(&link.priora_node_id) {
+            errors.push(format!(
+                "part_references_priora references unknown Priora node_id {} in snapshot {}",
+                link.priora_node_id, bundle.manifest.snapshot_id
+            ));
+        }
+    }
+
+    finish(errors)?;
+    Ok(Some(bundle))
+}
+
+pub fn validate_priora_mapping(
+    mapping: &Mapping,
+    base_dir: &Path,
+    priora_bundle_dir: Option<&Path>,
+) -> Result<(), String> {
+    load_and_validate_priora_bundle(mapping, base_dir, priora_bundle_dir).map(|_| ())
 }
 
 fn arg(entity: &StepEntity, index: usize) -> &str {

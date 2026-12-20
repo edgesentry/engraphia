@@ -1,0 +1,24 @@
+{
+  "format": "priora-static-bundle",
+  "format_version": "1",
+  "snapshot_id": "large-20261218",
+  "node_counts": {
+    "Dataset": 1,
+    "Model": 1,
+    "Robot": 1,
+    "SimulationAsset": 1
+  },
+  "tables": {
+    "nodes.parquet": {
+      "rows": 4
+    },
+    "edges.parquet": {
+      "rows": 0
+    },
+    "conflicts.parquet": {
+      "rows": 0
+    }
+  },
+  "excerpt": true,
+  "source_manifest_url": "https://snapshots.edgesentry.io/v1/latest/manifest.json"
+}

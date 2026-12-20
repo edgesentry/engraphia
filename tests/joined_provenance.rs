@@ -7,7 +7,7 @@ use engraphia::{
     load_engineering_ontology, load_graph_into_relate, node_entity_iri, snapshot_iri,
     source_file_entity_iri, verdict_entity_iri, ExecutedIntentQuery, ProvenanceOptions,
     RequirementAnswer, SourceReference, ANALYSES_VERIFYING_REQUIREMENT_ROLE, DEFAULT_SNAPSHOT_ID,
-    PARTS_FOR_REQUIREMENT_ROLE, REQUIREMENT_BY_ID_ROLE,
+    PARTS_FOR_REQUIREMENT_ROLE, PRIORA_FOR_REQUIREMENT_ROLE, REQUIREMENT_BY_ID_ROLE,
 };
 use ontographia_core::com::CanonicalOntology;
 use ontographia_core::emit::Dialect;
@@ -161,6 +161,9 @@ fn expected_nodes(answer: &RequirementAnswer, trace: &ExecutedIntentQuery) -> BT
                     .map(|analysis| analysis.analysis_id.clone()),
             );
         }
+        PRIORA_FOR_REQUIREMENT_ROLE => {
+            ids.extend(answer.parts.iter().map(|part| part.part_id.clone()));
+        }
         role => panic!("unexpected query role {role}"),
     }
     ids
@@ -239,6 +242,7 @@ fn run_pipeline(requirement_id: &str, snapshot_id: &str, generated_at: Option<&s
             REQUIREMENT_BY_ID_ROLE,
             PARTS_FOR_REQUIREMENT_ROLE,
             ANALYSES_VERIFYING_REQUIREMENT_ROLE,
+            PRIORA_FOR_REQUIREMENT_ROLE,
         ]
     );
     let options = ProvenanceOptions {
@@ -613,7 +617,7 @@ fn cli_caller_options_are_deterministic_and_reach_both_graphs() {
         .into_iter()
         .filter(|iri| iri.starts_with(ONTOGRAPHIA_QUERY_BASE_IRI) && iri.ends_with("#answer"))
         .collect::<Vec<_>>();
-    assert_eq!(answers.len(), 3);
+    assert_eq!(answers.len(), 4);
     for answer in answers {
         assert_triple(
             &triples,
