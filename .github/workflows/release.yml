@@ -206,6 +206,9 @@ jobs:
           - os: ubuntu-latest
             platform: linux-x86_64
             arch: x86_64
+          - os: ubuntu-24.04-arm
+            platform: linux-arm64
+            arch: aarch64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -292,7 +295,7 @@ jobs:
             exit 0
           fi
           ASSETS="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json assets --jq '.assets[].name')"
-          for name in "engraphia-${VERSION}-macos-arm64.tar.gz" "engraphia-${VERSION}-linux-x86_64.tar.gz"; do
+          for name in "engraphia-${VERSION}-macos-arm64.tar.gz" "engraphia-${VERSION}-linux-x86_64.tar.gz" "engraphia-${VERSION}-linux-arm64.tar.gz"; do
             for file in "${name}" "${name}.sha256"; do
               if ! grep -qxF "${file}" <<<"${ASSETS}"; then
                 echo "error: ${file} is missing from draft release ${TAG}; not publishing" >&2
@@ -348,8 +351,10 @@ jobs:
           fi
           MACOS_SHA="$(awk '{print $1}' "${STAGE}/engraphia-${VERSION}-macos-arm64.tar.gz.sha256")"
           LINUX_SHA="$(awk '{print $1}' "${STAGE}/engraphia-${VERSION}-linux-x86_64.tar.gz.sha256")"
+          LINUX_ARM64_SHA="$(awk '{print $1}' "${STAGE}/engraphia-${VERSION}-linux-arm64.tar.gz.sha256")"
           MACOS_URL="https://github.com/${ENGRAPHIA_REPO}/releases/download/${TAG}/engraphia-${VERSION}-macos-arm64.tar.gz"
           LINUX_URL="https://github.com/${ENGRAPHIA_REPO}/releases/download/${TAG}/engraphia-${VERSION}-linux-x86_64.tar.gz"
+          LINUX_ARM64_URL="https://github.com/${ENGRAPHIA_REPO}/releases/download/${TAG}/engraphia-${VERSION}-linux-arm64.tar.gz"
 
           BRANCH="release/engraphia-v${VERSION}"
           cd homebrew-tap
@@ -369,7 +374,9 @@ jobs:
             --macos-url "${MACOS_URL}" \
             --macos-sha256 "${MACOS_SHA}" \
             --linux-url "${LINUX_URL}" \
-            --linux-sha256 "${LINUX_SHA}"
+            --linux-sha256 "${LINUX_SHA}" \
+            --linux-arm64-url "${LINUX_ARM64_URL}" \
+            --linux-arm64-sha256 "${LINUX_ARM64_SHA}"
 
           git add Formula/engraphia.rb README.md
           if git diff --cached --quiet; then
@@ -393,7 +400,7 @@ jobs:
               --base main \
               --head "${BRANCH}" \
               --title "Update engraphia to ${TAG}." \
-              --body "Install engraphia ${TAG} from the macOS Apple Silicon and Linux x86_64 release archives. The formula has no rust build dependency."; then
+              --body "Install engraphia ${TAG} from the macOS Apple Silicon and Linux x86_64 and arm64 release archives. The formula has no rust build dependency."; then
               echo "error: failed to open a pull request on edgesentry/homebrew-tap. ${TAP_PERMS}" >&2
               exit 1
             fi

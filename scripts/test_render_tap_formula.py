@@ -48,8 +48,13 @@ LINUX_URL = (
     "https://github.com/edgesentry/engraphia/releases/download/v1.2.3/"
     "engraphia-1.2.3-linux-x86_64.tar.gz"
 )
+LINUX_ARM64_URL = (
+    "https://github.com/edgesentry/engraphia/releases/download/v1.2.3/"
+    "engraphia-1.2.3-linux-arm64.tar.gz"
+)
 MACOS_SHA = "a" * 64
 LINUX_SHA = "b" * 64
+LINUX_ARM64_SHA = "c" * 64
 
 
 def run_render(
@@ -61,6 +66,8 @@ def run_render(
     macos_sha: str = MACOS_SHA,
     linux_url: str = LINUX_URL,
     linux_sha: str = LINUX_SHA,
+    linux_arm64_url: str = LINUX_ARM64_URL,
+    linux_arm64_sha: str = LINUX_ARM64_SHA,
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [
@@ -80,6 +87,10 @@ def run_render(
             linux_url,
             "--linux-sha256",
             linux_sha,
+            "--linux-arm64-url",
+            linux_arm64_url,
+            "--linux-arm64-sha256",
+            linux_arm64_sha,
         ],
         capture_output=True,
         text=True,
@@ -115,6 +126,22 @@ class RenderTapFormulaTest(unittest.TestCase):
         self.assertIn(MACOS_SHA, formula)
         self.assertIn(LINUX_URL, formula)
         self.assertIn(LINUX_SHA, formula)
+        self.assertIn(LINUX_ARM64_URL, formula)
+        self.assertIn(LINUX_ARM64_SHA, formula)
+        self.assertIn(
+            f"""  on_linux do
+    on_intel do
+      url "{LINUX_URL}"
+      sha256 "{LINUX_SHA}"
+    end
+    on_arm do
+      url "{LINUX_ARM64_URL}"
+      sha256 "{LINUX_ARM64_SHA}"
+    end
+  end
+""",
+            formula,
+        )
         self.assertNotIn("depends_on \"rust\"", formula)
         self.assertNotIn("PLACEHOLDER", formula)
 
@@ -157,6 +184,8 @@ class RenderTapFormulaTest(unittest.TestCase):
             macos_sha256=MACOS_SHA,
             linux_url=LINUX_URL,
             linux_sha256=LINUX_SHA,
+            linux_arm64_url=LINUX_ARM64_URL,
+            linux_arm64_sha256=LINUX_ARM64_SHA,
         )
         self.assertEqual(rendered_direct.encode("utf-8"), formula_bytes)
         self.assertEqual(
@@ -166,6 +195,8 @@ class RenderTapFormulaTest(unittest.TestCase):
                 macos_sha256=MACOS_SHA,
                 linux_url=LINUX_URL,
                 linux_sha256=LINUX_SHA,
+                linux_arm64_url=LINUX_ARM64_URL,
+                linux_arm64_sha256=LINUX_ARM64_SHA,
             ),
         )
 
@@ -173,7 +204,11 @@ class RenderTapFormulaTest(unittest.TestCase):
         cases = [
             ({"version": "v1.2.3"}, "must not start with v"),
             ({"macos_sha": "not-a-sha"}, "64-character hex"),
+            ({"linux_arm64_sha": "not-a-sha"}, "64-character hex"),
             ({"linux_sha": MACOS_SHA}, "must differ"),
+            ({"linux_arm64_sha": MACOS_SHA}, "must differ"),
+            ({"linux_arm64_sha": LINUX_SHA}, "must differ"),
+            ({"linux_arm64_url": "http://example.com/a.tar.gz"}, "must be an https URL"),
         ]
         for overrides, expected in cases:
             with self.subTest(expected=expected):

@@ -4,10 +4,16 @@ engraphia answers "which parts and analyses relate to this requirement?" across 
 
 ## Install
 
-From the Homebrew tap (prebuilt `macos-arm64` and `linux-x86_64` binaries):
+From the Homebrew tap (prebuilt `macos-arm64`, `linux-x86_64`, and `linux-arm64` binaries):
 
 ```bash
 brew install edgesentry/tap/engraphia
+```
+
+With the shell installer (detects macOS arm64, Linux x86_64, and Linux arm64; verifies the `.sha256` sidecar before extracting):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/edgesentry/engraphia/main/install.sh | sh
 ```
 
 From crates.io:
@@ -16,10 +22,10 @@ From crates.io:
 cargo install engraphia --locked
 ```
 
-From GitHub Releases (prebuilt `linux-x86_64` and `macos-arm64` archives with `.sha256` sidecars):
+From GitHub Releases (prebuilt `macos-arm64`, `linux-x86_64`, and `linux-arm64` archives with `.sha256` sidecars):
 
 ```bash
-# Example for v0.1.0 on linux-x86_64 (replace with macos-arm64 on Apple Silicon)
+# Example for v0.1.0 on linux-x86_64 (replace with macos-arm64 or linux-arm64 for other platforms)
 curl -fsSLO https://github.com/edgesentry/engraphia/releases/download/v0.1.0/engraphia-0.1.0-linux-x86_64.tar.gz
 curl -fsSLO https://github.com/edgesentry/engraphia/releases/download/v0.1.0/engraphia-0.1.0-linux-x86_64.tar.gz.sha256
 sha256sum -c engraphia-0.1.0-linux-x86_64.tar.gz.sha256

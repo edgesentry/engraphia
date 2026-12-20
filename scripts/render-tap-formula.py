@@ -23,6 +23,10 @@ FORMULA_TEMPLATE = """class Engraphia < Formula
       url "LINUX_URL_PLACEHOLDER"
       sha256 "LINUX_SHA_PLACEHOLDER"
     end
+    on_arm do
+      url "LINUX_ARM64_URL_PLACEHOLDER"
+      sha256 "LINUX_ARM64_SHA_PLACEHOLDER"
+    end
   end
 
   def install
@@ -69,6 +73,8 @@ def render_formula(
     macos_sha256: str,
     linux_url: str,
     linux_sha256: str,
+    linux_arm64_url: str,
+    linux_arm64_sha256: str,
 ) -> str:
     if len(FORMULA_DESC) > 80:
         die(f"formula desc must be at most 80 characters, got {len(FORMULA_DESC)}")
@@ -78,6 +84,8 @@ def render_formula(
         "MACOS_SHA_PLACEHOLDER": macos_sha256,
         "LINUX_URL_PLACEHOLDER": linux_url,
         "LINUX_SHA_PLACEHOLDER": linux_sha256,
+        "LINUX_ARM64_URL_PLACEHOLDER": linux_arm64_url,
+        "LINUX_ARM64_SHA_PLACEHOLDER": linux_arm64_sha256,
     }
     text = FORMULA_TEMPLATE
     for placeholder, value in replacements.items():
@@ -119,7 +127,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--macos-url", required=True, help="macOS Apple Silicon archive URL")
     parser.add_argument("--macos-sha256", required=True, help="sha256 of the macOS archive")
     parser.add_argument("--linux-url", required=True, help="Linux x86_64 archive URL")
-    parser.add_argument("--linux-sha256", required=True, help="sha256 of the Linux archive")
+    parser.add_argument("--linux-sha256", required=True, help="sha256 of the Linux x86_64 archive")
+    parser.add_argument("--linux-arm64-url", required=True, help="Linux arm64 archive URL")
+    parser.add_argument(
+        "--linux-arm64-sha256", required=True, help="sha256 of the Linux arm64 archive"
+    )
     args = parser.parse_args(argv)
 
     version = args.version
@@ -130,10 +142,12 @@ def main(argv: list[str] | None = None) -> int:
 
     macos_url = require_url(args.macos_url, "macos url")
     linux_url = require_url(args.linux_url, "linux url")
+    linux_arm64_url = require_url(args.linux_arm64_url, "linux arm64 url")
     macos_sha = require_sha256(args.macos_sha256, "macos sha256")
     linux_sha = require_sha256(args.linux_sha256, "linux sha256")
-    if macos_sha == linux_sha:
-        die("macos and linux sha256 values must differ")
+    linux_arm64_sha = require_sha256(args.linux_arm64_sha256, "linux arm64 sha256")
+    if len({macos_sha, linux_sha, linux_arm64_sha}) != 3:
+        die("macos, linux, and linux-arm64 sha256 values must differ")
 
     readme_status, readme_text = plan_readme_row(args.readme)
     formula = render_formula(
@@ -141,6 +155,8 @@ def main(argv: list[str] | None = None) -> int:
         macos_sha256=macos_sha,
         linux_url=linux_url,
         linux_sha256=linux_sha,
+        linux_arm64_url=linux_arm64_url,
+        linux_arm64_sha256=linux_arm64_sha,
     )
     args.formula.parent.mkdir(parents=True, exist_ok=True)
     args.formula.write_text(formula, encoding="utf-8")
@@ -149,7 +165,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"readme {readme_status}")
     print(f"version {version}")
     print(f"macos {macos_url} sha256 {macos_sha}")
-    print(f"linux {linux_url} sha256 {linux_sha}")
+    print(f"linux-x86_64 {linux_url} sha256 {linux_sha}")
+    print(f"linux-arm64 {linux_arm64_url} sha256 {linux_arm64_sha}")
     return 0
 
 
