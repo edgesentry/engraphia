@@ -8,7 +8,7 @@ repository = "https://github.com/edgesentry/engraphia"
 readme = "README.md"
 keywords = ["engineering", "step", "reqif", "provenance", "ontology"]
 categories = ["command-line-utilities", "science"]
-exclude = [".github/", "scripts/"]
+exclude = [".github/", "scripts/", "install.sh"]
 
 [dependencies]
 serde = { version = "=1.0.230", features = ["derive"] }
