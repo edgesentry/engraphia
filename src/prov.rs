@@ -247,20 +247,20 @@ fn escape_turtle_literal(raw: &str) -> String {
 }
 
 #[derive(Default)]
-struct TurtleGraph {
+pub(crate) struct TurtleGraph {
     triples: BTreeMap<String, BTreeMap<String, BTreeSet<String>>>,
 }
 
 impl TurtleGraph {
-    fn add_type(&mut self, subject: &str, rdf_type: &str) {
+    pub(crate) fn add_type(&mut self, subject: &str, rdf_type: &str) {
         self.add_object(subject, "a", rdf_type.to_owned());
     }
 
-    fn add_iri(&mut self, subject: &str, predicate: &str, object_iri: &str) {
+    pub(crate) fn add_iri(&mut self, subject: &str, predicate: &str, object_iri: &str) {
         self.add_object(subject, predicate, format!("<{object_iri}>"));
     }
 
-    fn add_literal(&mut self, subject: &str, predicate: &str, value: &str) {
+    pub(crate) fn add_literal(&mut self, subject: &str, predicate: &str, value: &str) {
         self.add_object(
             subject,
             predicate,
@@ -268,7 +268,13 @@ impl TurtleGraph {
         );
     }
 
-    fn add_typed_literal(&mut self, subject: &str, predicate: &str, value: &str, datatype: &str) {
+    pub(crate) fn add_typed_literal(
+        &mut self,
+        subject: &str,
+        predicate: &str,
+        value: &str,
+        datatype: &str,
+    ) {
         self.add_object(
             subject,
             predicate,
@@ -276,7 +282,7 @@ impl TurtleGraph {
         );
     }
 
-    fn add_object(&mut self, subject: &str, predicate: &str, object: String) {
+    pub(crate) fn add_object(&mut self, subject: &str, predicate: &str, object: String) {
         self.triples
             .entry(subject.to_owned())
             .or_default()
@@ -285,7 +291,7 @@ impl TurtleGraph {
             .insert(object);
     }
 
-    fn render(&self) -> String {
+    pub(crate) fn render(&self) -> String {
         let mut out = String::new();
         out.push_str("@prefix prov: <http://www.w3.org/ns/prov#> .\n");
         out.push_str("@prefix priora: <https://edgesentry.io/priora/ontology/lineage#> .\n");
