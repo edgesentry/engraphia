@@ -1,0 +1,279 @@
+id: https://edgesentry.dev/engraphia/ontology/engineering
+name: engraphia_engineering
+linkml_version: 1.7.0
+default_range: string
+prefixes:
+  linkml: https://w3id.org/linkml/
+
+classes:
+  Assembly:
+    description: Parent product assembly parsed from STEP AP242.
+    slots:
+      - id
+      - product_id
+      - entity_name
+      - formation_entity_name
+      - definition_entity_name
+      - name
+      - description
+      - source_file
+      - source_identifier
+      - source_sha256
+      - has_part
+  Part:
+    description: Product part parsed from STEP AP242.
+    slots:
+      - id
+      - product_id
+      - entity_name
+      - formation_entity_name
+      - definition_entity_name
+      - name
+      - description
+      - source_file
+      - source_identifier
+      - source_sha256
+      - has_attribute
+  PartAttribute:
+    description: One typed attribute representation item attached to a part.
+    slots:
+      - id
+      - part_product_id
+      - property_name
+      - attribute_name
+      - value_kind
+      - text_value
+      - numeric_value
+      - unit_entity_name
+      - unit_name
+      - source_file
+      - source_identifier
+      - source_sha256
+  Requirement:
+    description: Requirement parsed from a ReqIF SPEC-OBJECT.
+    slots:
+      - id
+      - reqif_identifier
+      - text
+      - max_displacement_mm
+      - source_file
+      - source_identifier
+      - source_sha256
+      - applies_to
+  Analysis:
+    description: CalculiX analysis case and its result metrics.
+    slots:
+      - id
+      - analysis_case_id
+      - maximum_displacement_mm
+      - maximum_stress_component_mpa
+      - input_file
+      - dat_file
+      - frd_file
+      - input_sha256
+      - dat_sha256
+      - frd_sha256
+      - source_file
+      - source_identifier
+      - source_sha256
+      - analyzes
+      - verifies
+      - has_boundary_condition
+  BoundaryCondition:
+    description: One CalculiX restraint or concentrated load row.
+    slots:
+      - id
+      - analysis_case_id
+      - condition_type
+      - node_set_name
+      - nodes
+      - first_degree_of_freedom
+      - last_degree_of_freedom
+      - degree_of_freedom
+      - load_value
+      - source_file
+      - source_identifier
+      - source_sha256
+
+slots:
+  id:
+    range: string
+    required: true
+    identifier: true
+  product_id:
+    range: string
+    required: true
+  entity_name:
+    range: string
+    required: true
+  formation_entity_name:
+    range: string
+  definition_entity_name:
+    range: string
+    required: true
+  name:
+    range: string
+  description:
+    range: string
+  part_product_id:
+    range: string
+    required: true
+  property_name:
+    range: string
+    required: true
+  attribute_name:
+    range: string
+    required: true
+  value_kind:
+    range: string
+    required: true
+  text_value:
+    range: string
+  numeric_value:
+    range: float
+  unit_entity_name:
+    range: string
+  unit_name:
+    range: string
+  reqif_identifier:
+    range: string
+    required: true
+  text:
+    range: string
+    required: true
+  max_displacement_mm:
+    range: float
+  analysis_case_id:
+    range: string
+    required: true
+  maximum_displacement_mm:
+    range: float
+    required: true
+  maximum_stress_component_mpa:
+    range: float
+    required: true
+  input_file:
+    range: string
+    required: true
+  dat_file:
+    range: string
+    required: true
+  frd_file:
+    range: string
+    required: true
+  input_sha256:
+    range: string
+    required: true
+  dat_sha256:
+    range: string
+    required: true
+  frd_sha256:
+    range: string
+    required: true
+  condition_type:
+    range: string
+    required: true
+  node_set_name:
+    range: string
+  nodes:
+    range: string
+    required: true
+  first_degree_of_freedom:
+    range: integer
+  last_degree_of_freedom:
+    range: integer
+  degree_of_freedom:
+    range: integer
+  load_value:
+    range: float
+  source_file:
+    range: string
+    required: true
+  source_identifier:
+    range: string
+    required: true
+  source_sha256:
+    range: string
+    required: true
+
+  has_part:
+    range: Part
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true
+  has_attribute:
+    range: PartAttribute
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true
+  applies_to:
+    range: Part
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true
+  analyzes:
+    range: Part
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true
+  verifies:
+    range: Requirement
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true
+        expected_verdict:
+          datatype: string
+          required: false
+  has_boundary_condition:
+    range: BoundaryCondition
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true

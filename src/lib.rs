@@ -1,13 +1,17 @@
 mod calculix;
 mod common;
+mod graph;
+mod graph_types;
 mod io;
 mod manifest;
 mod mapping;
 mod model;
+mod ontology;
 mod parse_calculix;
 mod parse_reqif;
 mod parse_step;
 mod records;
+mod relate_store;
 mod reqif;
 mod step;
 
@@ -16,6 +20,11 @@ pub const RELATIVE_TOLERANCE: f64 = 1e-12;
 pub use calculix::{
     evaluate_analysis_verdicts, maximum_tip_displacement_magnitude, parse_tip_displacements,
     validate_analysis_results, within_relative_tolerance,
+};
+pub use graph::{build_engineering_graph, build_engineering_graph_from_mapping};
+pub use graph_types::{
+    validate_graph_against_ontology, EngineeringGraph, GraphEdge, GraphNode, GraphProperties,
+    GraphScalar, MappedGraph, UnlinkedReport,
 };
 pub use io::{read_json_value, read_manifest, read_mapping, sha256_file, sha256_hex_bytes};
 pub use manifest::{
@@ -28,6 +37,11 @@ pub use model::{
     ManifestFile, Mapping, MappingFiles, PartMapping, ReqIfRealValue, ReqIfSpecObject,
     ReqIfStringValue, RequirementMapping, RequirementPartLink, StepEntity, TipDisplacement,
 };
+pub use ontology::{
+    engineering_ontology_path, load_engineering_ontology, load_engineering_ontology_from_path,
+    validate_engineering_ontology, ENGINEERING_CLASSES, ENGINEERING_ONTOLOGY_PATH,
+    ENGINEERING_RELATIONSHIPS, RELATIONSHIP_PROVENANCE_PROPERTIES,
+};
 pub use parse_calculix::parse_calculix_analysis;
 pub use parse_reqif::parse_reqif_records;
 pub use parse_step::parse_step_records;
@@ -35,6 +49,12 @@ pub use records::{
     CalculixAnalysisRecord, CalculixBoundaryCondition, RequirementRecord, SourceFileProvenance,
     StepAssemblyPartLink, StepAssemblyRecord, StepPartAttributeRecord, StepPartAttributeValue,
     StepPartRecord, StepRecords,
+};
+pub use relate_store::{
+    canonical_graph_json, canonical_graph_json_bytes, export_relate_graph,
+    export_relate_graph_json, export_relate_graph_json_bytes, load_graph_into_relate,
+    load_mapped_graph_into_relate, query_requirement_relations, RelatedEntity,
+    RequirementRelations,
 };
 pub use reqif::{parse_reqif_spec_objects, validate_reqif_document};
 pub use step::{parse_step_entities, validate_step_document};
