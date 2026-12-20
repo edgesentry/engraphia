@@ -183,6 +183,7 @@ fn expected_answer(id: &str, threshold: Option<f64>, verdict: Verdict) -> Requir
         requirement: requirement(id, threshold),
         parts: vec![plate_row(threshold)],
         analyses: vec![analysis_row(threshold, verdict.clone())],
+        priora_nodes: Vec::new(),
         overall_verdict: verdict,
     }
 }
@@ -209,6 +210,7 @@ fn eng_req_003_is_explicitly_not_evaluated() {
         requirement: requirement("ENG-REQ-003", None),
         parts: vec![rib_row(None)],
         analyses: Vec::new(),
+        priora_nodes: Vec::new(),
         overall_verdict: Verdict::NotEvaluated {
             reason: reason.clone(),
         },

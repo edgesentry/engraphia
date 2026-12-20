@@ -27,6 +27,9 @@ const ENGRAPHIA_ITEM_KIND: &str = "engraphia:itemKind";
 const ENGRAPHIA_SOURCE_FILE: &str = "engraphia:sourceFile";
 const ENGRAPHIA_SOURCE_IDENTIFIER: &str = "engraphia:sourceIdentifier";
 const ENGRAPHIA_SOURCE_SHA256: &str = "engraphia:sourceSha256";
+const ENGRAPHIA_PRIORA_NODE_KIND: &str = "engraphia:prioraNodeKind";
+const ENGRAPHIA_SOURCE_URL: &str = "engraphia:sourceUrl";
+const ENGRAPHIA_LICENSE: &str = "engraphia:license";
 const ENGRAPHIA_VERDICT: &str = "engraphia:verdict";
 const ENGRAPHIA_VERDICT_REASON: &str = "engraphia:verdictReason";
 
@@ -191,6 +194,51 @@ pub fn emit_answer_provenance(
             PROV_USED,
             &node_entity_iri(snapshot_id, &analysis.analysis_id),
         );
+    }
+
+    let mut priora_source_files = BTreeMap::new();
+    for node in &answer.priora_nodes {
+        let p_snapshot_iri = priora_snapshot_iri(&node.snapshot_id);
+        graph.add_type(&p_snapshot_iri, PROV_ENTITY);
+        graph.add_literal(&p_snapshot_iri, DCTERMS_IDENTIFIER, &node.snapshot_id);
+
+        let p_file_iri = source_file_entity_iri(&node.snapshot_id, &node.source.source_file);
+        priora_source_files
+            .entry(p_file_iri.clone())
+            .or_insert_with(|| (node.snapshot_id.as_str(), &node.source));
+
+        let p_node_iri = priora_node_iri(&node.snapshot_id, &node.node_id);
+        graph.add_type(&p_node_iri, PROV_ENTITY);
+        graph.add_literal(&p_node_iri, DCTERMS_IDENTIFIER, &node.node_id);
+        graph.add_iri(&p_node_iri, DCTERMS_IS_PART_OF, &p_snapshot_iri);
+        graph.add_literal(&p_node_iri, OTG_SNAPSHOT_ID, &node.snapshot_id);
+        graph.add_literal(&p_node_iri, ENGRAPHIA_ITEM_KIND, "priora_node");
+        graph.add_literal(&p_node_iri, ENGRAPHIA_PRIORA_NODE_KIND, &node.node_kind);
+        graph.add_iri(&p_node_iri, ENGRAPHIA_SOURCE_URL, &node.source_url);
+        graph.add_literal(&p_node_iri, ENGRAPHIA_LICENSE, &node.license);
+        graph.add_literal(&p_node_iri, ENGRAPHIA_SOURCE_FILE, &node.source.source_file);
+        graph.add_literal(
+            &p_node_iri,
+            ENGRAPHIA_SOURCE_IDENTIFIER,
+            &node.source.source_identifier,
+        );
+        graph.add_literal(
+            &p_node_iri,
+            ENGRAPHIA_SOURCE_SHA256,
+            &node.source.source_sha256,
+        );
+        graph.add_iri(&p_node_iri, PROV_WAS_DERIVED_FROM, &p_file_iri);
+
+        graph.add_iri(&evaluation_iri, PROV_USED, &p_snapshot_iri);
+        graph.add_iri(&evaluation_iri, PROV_USED, &p_node_iri);
+    }
+    for (p_file_iri, (p_snapshot_id, source)) in priora_source_files {
+        let p_snapshot_iri = priora_snapshot_iri(p_snapshot_id);
+        graph.add_type(&p_file_iri, PROV_ENTITY);
+        graph.add_literal(&p_file_iri, DCTERMS_IDENTIFIER, &source.source_file);
+        graph.add_iri(&p_file_iri, DCTERMS_IS_PART_OF, &p_snapshot_iri);
+        graph.add_literal(&p_file_iri, ENGRAPHIA_FILE_PATH, &source.source_file);
+        graph.add_literal(&p_file_iri, ENGRAPHIA_SHA256, &source.source_sha256);
     }
 
     graph.add_type(&verdict_iri, PROV_ENTITY);

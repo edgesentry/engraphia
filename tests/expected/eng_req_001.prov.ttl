@@ -11,7 +11,10 @@
     prov:used <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/nodes/ENG-CCX-PLATE-STATIC-001>,
         <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/nodes/ENG-PLATE>,
         <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/nodes/ENG-REQ-001>,
-        <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples> ;
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/large-20261218/nodes/SO-101>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/large-20261218/nodes/robotstudio_so101>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/large-20261218> ;
     prov:wasAssociatedWith <https://edgesentry.io/engraphia/tools/engraphia/0.1.0> .
 
 <https://edgesentry.io/engraphia/provenance/snapshots/engraphia-samples/requirements/ENG-REQ-001#verdict> a prov:Entity ;
@@ -76,3 +79,38 @@
     engraphia:sourceSha256 "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819" ;
     otg:snapshotId "engraphia-samples" ;
     prov:wasDerivedFrom <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/files/samples%2Freqif%2Fbracket_requirements.reqif> .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/large-20261218> a prov:Entity ;
+    dcterms:identifier "large-20261218" .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/large-20261218/files/samples%2Fpriora%2Fattribution.json> a prov:Entity ;
+    dcterms:identifier "samples/priora/attribution.json" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/large-20261218> ;
+    engraphia:filePath "samples/priora/attribution.json" ;
+    engraphia:sha256 "05fe534647c810786417e146f0357380548fce54783c01982dfe3edd3c4e3c88" .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/large-20261218/nodes/SO-101> a prov:Entity ;
+    dcterms:identifier "SO-101" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/large-20261218> ;
+    engraphia:itemKind "priora_node" ;
+    engraphia:license "Apache-2.0" ;
+    engraphia:prioraNodeKind "Robot" ;
+    engraphia:sourceFile "samples/priora/attribution.json" ;
+    engraphia:sourceIdentifier "SO-101" ;
+    engraphia:sourceSha256 "05fe534647c810786417e146f0357380548fce54783c01982dfe3edd3c4e3c88" ;
+    engraphia:sourceUrl <https://github.com/TheRobotStudio/SO-ARM100/tree/141aea7bcac2744d92998e30268c413202a56f96> ;
+    otg:snapshotId "large-20261218" ;
+    prov:wasDerivedFrom <https://edgesentry.io/priora/ontology/lineage/snapshots/large-20261218/files/samples%2Fpriora%2Fattribution.json> .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/large-20261218/nodes/robotstudio_so101> a prov:Entity ;
+    dcterms:identifier "robotstudio_so101" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/large-20261218> ;
+    engraphia:itemKind "priora_node" ;
+    engraphia:license "Apache-2.0" ;
+    engraphia:prioraNodeKind "SimulationAsset" ;
+    engraphia:sourceFile "samples/priora/attribution.json" ;
+    engraphia:sourceIdentifier "robotstudio_so101" ;
+    engraphia:sourceSha256 "05fe534647c810786417e146f0357380548fce54783c01982dfe3edd3c4e3c88" ;
+    engraphia:sourceUrl <https://github.com/google-deepmind/mujoco_menagerie/tree/3abca2e302625cec9429c49806121ea2855cef81/robotstudio_so101> ;
+    otg:snapshotId "large-20261218" ;
+    prov:wasDerivedFrom <https://edgesentry.io/priora/ontology/lineage/snapshots/large-20261218/files/samples%2Fpriora%2Fattribution.json> .

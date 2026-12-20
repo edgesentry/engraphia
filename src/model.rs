@@ -37,6 +37,28 @@ pub struct Mapping {
     pub analysis_verifies_requirement: Vec<AnalysisRequirementLink>,
     #[serde(default)]
     pub inspection_links: Vec<InspectionLink>,
+    #[serde(default)]
+    pub priora_snapshot: Option<PrioraSnapshotMapping>,
+    #[serde(default)]
+    pub part_references_priora: Vec<PartPrioraLink>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PrioraSnapshotMapping {
+    pub manifest_file: String,
+    pub attribution_file: String,
+    pub snapshot_id: String,
+    #[serde(default)]
+    pub manifest_sha256: Option<String>,
+    #[serde(default)]
+    pub attribution_sha256: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PartPrioraLink {
+    pub step_product_id: String,
+    pub priora_snapshot_id: String,
+    pub priora_node_id: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

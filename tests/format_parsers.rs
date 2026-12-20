@@ -268,7 +268,7 @@ fn calculix_record_combines_input_results_and_mapping() {
     assert_eq!(mapping.file_name, MAPPING_PATH);
     assert_eq!(
         mapping.sha256,
-        "2d60d6dc4a6bc99b85dac4197de2e4ae1b8a6a20b6614192beec20d2d08f2b55"
+        "bec44ca811d916f60d9c678e678278c73e7e19ed06b14176168bf16bd16bae48"
     );
 }
 

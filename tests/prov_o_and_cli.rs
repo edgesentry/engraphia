@@ -358,6 +358,7 @@ fn node_and_file_iris_use_priora_percent_encoding_and_literals_are_escaped() {
             source: weird_source,
             verdict: Verdict::Pass,
         }],
+        priora_nodes: Vec::new(),
         overall_verdict: Verdict::Pass,
     };
     let turtle = emitted_for_answer(&answer);

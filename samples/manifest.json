@@ -52,11 +52,25 @@
       "sha256": "8a5755b9462bdfe888e4edaa142940782d089d75fa062ed88adc0c711f8453eb"
     },
     {
+      "path": "samples/priora/manifest.json",
+      "format": "Priora static bundle manifest (priora-static-bundle v1 excerpt)",
+      "source": "priora-snapshot-excerpt",
+      "license": "Apache-2.0",
+      "sha256": "fc51d764eb5bc7aa4572ab06c4f367116ef280743d2b4df2e641e7a9f6007f39"
+    },
+    {
+      "path": "samples/priora/attribution.json",
+      "format": "Priora source attribution sidecar (priora-attribution v1 excerpt)",
+      "source": "priora-snapshot-excerpt",
+      "license": "Apache-2.0",
+      "sha256": "05fe534647c810786417e146f0357380548fce54783c01982dfe3edd3c4e3c88"
+    },
+    {
       "path": "samples/mapping.json",
       "format": "JSON mapping of join identifiers",
       "source": "self-made",
       "license": "Apache-2.0",
-      "sha256": "2d60d6dc4a6bc99b85dac4197de2e4ae1b8a6a20b6614192beec20d2d08f2b55"
+      "sha256": "bec44ca811d916f60d9c678e678278c73e7e19ed06b14176168bf16bd16bae48"
     }
   ],
   "calculix_generation": {

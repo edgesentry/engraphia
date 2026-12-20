@@ -34,6 +34,7 @@ classes:
       - source_identifier
       - source_sha256
       - has_attribute
+      - references_priora
   PartAttribute:
     description: One typed attribute representation item attached to a part.
     slots:
@@ -140,6 +141,18 @@ classes:
       - executes_plan
       - verifies_characteristic
       - verifies_requirement
+  PrioraNode:
+    description: Referenced public node from an immutable Priora snapshot attribution sidecar.
+    slots:
+      - id
+      - snapshot_id
+      - node_id
+      - node_kind
+      - source_url
+      - license
+      - source_file
+      - source_identifier
+      - source_sha256
 
 slots:
   id:
@@ -282,6 +295,21 @@ slots:
   source_sha256:
     range: string
     required: true
+  snapshot_id:
+    range: string
+    required: true
+  node_id:
+    range: string
+    required: true
+  node_kind:
+    range: string
+    required: true
+  source_url:
+    range: string
+    required: true
+  license:
+    range: string
+    required: true
 
   has_part:
     range: Part
@@ -351,6 +379,19 @@ slots:
         expected_verdict:
           datatype: string
           required: false
+  references_priora:
+    range: PrioraNode
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true
   has_boundary_condition:
     range: BoundaryCondition
     annotations:
@@ -432,3 +473,16 @@ slots:
         expected_verdict:
           datatype: string
           required: false
+  references_priora:
+    range: PrioraNode
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true

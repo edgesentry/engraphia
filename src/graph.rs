@@ -193,10 +193,24 @@ pub fn build_engineering_graph(
     base_dir: &Path,
     mapping_path: &str,
 ) -> Result<EngineeringGraph, String> {
+    build_engineering_graph_with_priora_bundle(base_dir, mapping_path, None)
+}
+
+pub fn build_engineering_graph_with_priora_bundle(
+    base_dir: &Path,
+    mapping_path: &str,
+    priora_bundle_dir: Option<&Path>,
+) -> Result<EngineeringGraph, String> {
     let (mapping_text, mapping_source) = read_text_with_provenance(base_dir, mapping_path)?;
     let mapping: Mapping = serde_json::from_str(&mapping_text)
         .map_err(|error| format!("cannot parse mapping {mapping_path}: {error}"))?;
-    build_engineering_graph_from_mapping(base_dir, mapping_path, &mapping, &mapping_source)
+    build_engineering_graph_from_mapping_with_priora_bundle(
+        base_dir,
+        mapping_path,
+        &mapping,
+        &mapping_source,
+        priora_bundle_dir,
+    )
 }
 
 pub fn build_engineering_graph_from_mapping(
@@ -204,6 +218,22 @@ pub fn build_engineering_graph_from_mapping(
     mapping_path: &str,
     mapping: &Mapping,
     mapping_source: &SourceFileProvenance,
+) -> Result<EngineeringGraph, String> {
+    build_engineering_graph_from_mapping_with_priora_bundle(
+        base_dir,
+        mapping_path,
+        mapping,
+        mapping_source,
+        None,
+    )
+}
+
+pub fn build_engineering_graph_from_mapping_with_priora_bundle(
+    base_dir: &Path,
+    mapping_path: &str,
+    mapping: &Mapping,
+    mapping_source: &SourceFileProvenance,
+    priora_bundle_dir: Option<&Path>,
 ) -> Result<EngineeringGraph, String> {
     let step = parse_step_records(base_dir, &mapping.files.step)?;
     let requirements = parse_reqif_records(base_dir, &mapping.files.reqif)?;
@@ -689,6 +719,16 @@ pub fn build_engineering_graph_from_mapping(
         base_dir,
         mapping,
         mapping_source,
+        &mut nodes,
+        &mut edges,
+        &mut seen_nodes,
+    )?;
+
+    crate::graph_priora::append_priora_graph(
+        base_dir,
+        mapping,
+        mapping_source,
+        priora_bundle_dir,
         &mut nodes,
         &mut edges,
         &mut seen_nodes,

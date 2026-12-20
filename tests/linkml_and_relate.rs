@@ -66,13 +66,14 @@ fn mapped_records_load_into_relate_with_full_provenance_and_join_queries() {
 
     // Expected counts:
     // Nodes: 1 Assembly + 2 Parts + 5 PartAttributes + 3 Requirements + 1 Analysis + 2 BoundaryConditions
-    //        + 2 InspectionCharacteristics + 1 InspectionPlan + 2 InspectionResults = 19
+    //        + 2 InspectionCharacteristics + 1 InspectionPlan + 2 InspectionResults + 2 PrioraNodes = 21
     // Edges: 2 has_part + 5 has_attribute + 3 applies_to + 1 analyzes + 2 verifies + 2 has_boundary_condition
-    //        + 2 plans_characteristic + 2 verifies_characteristic + 2 measures_part + 2 executes_plan + 2 verifies_requirement = 25
+    //        + 2 plans_characteristic + 2 verifies_characteristic + 2 measures_part + 2 executes_plan
+    //        + 2 verifies_requirement + 2 references_priora = 27
     assert_eq!(exported.nodes.len(), graph.nodes.len());
     assert_eq!(exported.edges.len(), graph.edges.len());
-    assert_eq!(exported.nodes.len(), 19);
-    assert_eq!(exported.edges.len(), 25);
+    assert_eq!(exported.nodes.len(), 21);
+    assert_eq!(exported.edges.len(), 27);
 
     // Precompute exact file SHA-256 values for every sample file.
     let expected_hashes: BTreeMap<&str, String> = [
@@ -82,6 +83,7 @@ fn mapped_records_load_into_relate_with_full_provenance_and_join_queries() {
         "samples/calculix/plate.dat",
         "samples/calculix/plate.frd",
         "samples/qif/bracket_inspection.qif",
+        "samples/priora/attribution.json",
         "samples/mapping.json",
     ]
     .into_iter()
