@@ -1,0 +1,76 @@
+{
+  "start": {
+    "class": "Requirement",
+    "alias": "requirement"
+  },
+  "traverse": [
+    {
+      "relationship": "applies_to",
+      "direction": "out",
+      "to": {
+        "class": "Part",
+        "alias": "part"
+      }
+    }
+  ],
+  "filter": [
+    {
+      "alias": "requirement",
+      "property": "id",
+      "op": "eq",
+      "value": "$requirement_id"
+    }
+  ],
+  "return": [
+    {
+      "alias": "requirement",
+      "property": "id",
+      "as_name": "requirement_id"
+    },
+    {
+      "alias": "requirement",
+      "property": "max_displacement_mm",
+      "as_name": "requirement_max_displacement_mm"
+    },
+    {
+      "alias": "requirement",
+      "property": "source_file",
+      "as_name": "requirement_source_file"
+    },
+    {
+      "alias": "requirement",
+      "property": "source_identifier",
+      "as_name": "requirement_source_identifier"
+    },
+    {
+      "alias": "requirement",
+      "property": "source_sha256",
+      "as_name": "requirement_source_sha256"
+    },
+    {
+      "alias": "part",
+      "property": "id",
+      "as_name": "part_id"
+    },
+    {
+      "alias": "part",
+      "property": "source_file",
+      "as_name": "part_source_file"
+    },
+    {
+      "alias": "part",
+      "property": "source_identifier",
+      "as_name": "part_source_identifier"
+    },
+    {
+      "alias": "part",
+      "property": "source_sha256",
+      "as_name": "part_source_sha256"
+    }
+  ],
+  "order_by": {
+    "alias": "part",
+    "property": "id",
+    "descending": false
+  }
+}

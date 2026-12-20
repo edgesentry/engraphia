@@ -2,6 +2,7 @@ mod calculix;
 mod common;
 mod graph;
 mod graph_types;
+mod intent_query;
 mod io;
 mod manifest;
 mod mapping;
@@ -14,6 +15,7 @@ mod records;
 mod relate_store;
 mod reqif;
 mod step;
+mod verdict;
 
 pub const RELATIVE_TOLERANCE: f64 = 1e-12;
 
@@ -25,6 +27,13 @@ pub use graph::{build_engineering_graph, build_engineering_graph_from_mapping};
 pub use graph_types::{
     validate_graph_against_ontology, EngineeringGraph, GraphEdge, GraphNode, GraphProperties,
     GraphScalar, MappedGraph, UnlinkedReport,
+};
+pub use intent_query::{
+    answer_requirement_question, bind_requirement_id, compile_analyses_verifying_requirement,
+    compile_intent_file, compile_intent_file_with_ontology, compile_intent_json_with_ontology,
+    compile_parts_for_requirement, compile_requirement_by_id, CompiledIntentQuery,
+    ANALYSES_VERIFYING_REQUIREMENT_INTENT_PATH, PARTS_FOR_REQUIREMENT_INTENT_PATH,
+    REQUIREMENT_BY_ID_INTENT_PATH, REQUIREMENT_ID_PLACEHOLDER,
 };
 pub use io::{read_json_value, read_manifest, read_mapping, sha256_file, sha256_hex_bytes};
 pub use manifest::{
@@ -58,3 +67,7 @@ pub use relate_store::{
 };
 pub use reqif::{parse_reqif_spec_objects, validate_reqif_document};
 pub use step::{parse_step_entities, validate_step_document};
+pub use verdict::{
+    evaluate_requirement_verdict, verdict_for_analysis, AnalysisAnswerRow, PartAnswerRow,
+    RequirementAnswer, RequirementDetails, SourceReference, Verdict,
+};
