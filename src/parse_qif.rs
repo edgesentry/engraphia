@@ -1,12 +1,42 @@
 use crate::qif::parse_qif_document;
 use crate::records::{
-    read_text_with_provenance, QifCharacteristicRecord, QifPlanRecord, QifRecords, QifResultRecord,
+    read_text_with_provenance, QifCharacteristicRecord, QifPlanRecord, QifPmiDefinitionRecord,
+    QifRecords, QifResultRecord,
 };
 use std::path::Path;
 
 pub fn parse_qif_records(base_dir: &Path, relative_path: &str) -> Result<QifRecords, String> {
     let (text, source) = read_text_with_provenance(base_dir, relative_path)?;
     let doc = parse_qif_document(&text).map_err(|error| format!("{relative_path}: {error}"))?;
+    let document_qpid = doc.qpid.clone();
+
+    let pmi_definitions = doc
+        .pmi_definitions
+        .into_iter()
+        .map(|pmi| {
+            let id = pmi.nominal_id.clone().map_or_else(
+                || format!("pmi-def-{}", pmi.definition_id),
+                |nid| format!("pmi-nom-{nid}"),
+            );
+            QifPmiDefinitionRecord {
+                id,
+                definition_id: pmi.definition_id,
+                nominal_id: pmi.nominal_id,
+                document_qpid: document_qpid.clone(),
+                kind: pmi.kind,
+                name: pmi.name,
+                designator: pmi.designator,
+                target_value: pmi.target_value,
+                target_unit: pmi.target_unit,
+                tolerance_value: pmi.tolerance_value,
+                tolerance_min: pmi.tolerance_min,
+                tolerance_max: pmi.tolerance_max,
+                tolerance_unit: pmi.tolerance_unit,
+                defined_as_limit: pmi.defined_as_limit,
+                source: source.clone(),
+            }
+        })
+        .collect();
 
     let characteristics = doc
         .characteristic_items
@@ -50,7 +80,9 @@ pub fn parse_qif_records(base_dir: &Path, relative_path: &str) -> Result<QifReco
         .collect();
 
     Ok(QifRecords {
-        document_qpid: doc.qpid,
+        document_qpid,
+        document_kind: doc.document_kind,
+        pmi_definitions,
         characteristics,
         plans,
         results,

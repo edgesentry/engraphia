@@ -17,10 +17,21 @@ use quick_xml::Reader;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Classification distinguishing PMI-definition-only QIF documents from
+/// inspection-results QIF documents.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum QifDocumentKind {
+    PmiDefinitionsOnly,
+    InspectionResults,
+}
+
 /// Parsed minimal QIF document.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct QifDocument {
     pub qpid: String,
+    pub document_kind: QifDocumentKind,
+    pub pmi_definitions: Vec<crate::qif_pmi::QifPmiDefinition>,
     pub characteristic_definitions: Vec<QifCharacteristicDefinition>,
     pub characteristic_items: Vec<QifCharacteristicItem>,
     pub plans: Vec<QifMeasurementPlan>,
@@ -562,8 +573,28 @@ pub fn parse_qif_document(xml: &str) -> Result<QifDocument, String> {
         });
     }
 
+    let pmi_definitions = crate::qif_pmi::parse_qif_pmi_definitions(xml)?;
+    if pmi_definitions.is_empty()
+        && characteristic_definitions.is_empty()
+        && characteristic_items.is_empty()
+        && plans.is_empty()
+        && measurements.is_empty()
+    {
+        return Err(
+            "QIF document contains 0 definitions, 0 characteristics, 0 plans, and 0 results"
+                .to_string(),
+        );
+    }
+    let document_kind = if measurements.is_empty() && plans.is_empty() {
+        QifDocumentKind::PmiDefinitionsOnly
+    } else {
+        QifDocumentKind::InspectionResults
+    };
+
     Ok(QifDocument {
         qpid,
+        document_kind,
+        pmi_definitions,
         characteristic_definitions,
         characteristic_items,
         plans,

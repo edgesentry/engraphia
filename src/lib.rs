@@ -17,6 +17,7 @@ mod parse_step;
 mod priora;
 mod prov;
 mod qif;
+mod qif_pmi;
 mod query_prov;
 mod records;
 mod relate_store;
@@ -83,8 +84,9 @@ pub use prov::{
 };
 pub use qif::{
     is_valid_uuid, parse_qif_document, QifCharacteristicDefinition, QifCharacteristicItem,
-    QifCharacteristicMeasurement, QifDocument, QifMeasurementPlan,
+    QifCharacteristicMeasurement, QifDocument, QifDocumentKind, QifMeasurementPlan,
 };
+pub use qif_pmi::QifPmiDefinition;
 pub use query_prov::{
     answer_requirement_question_with_query_traces, emit_intent_query_provenance,
     emit_joined_provenance, ExecutedIntentQuery, ANALYSES_VERIFYING_REQUIREMENT_ROLE,
@@ -92,9 +94,9 @@ pub use query_prov::{
 };
 pub use records::{
     CalculixAnalysisRecord, CalculixBoundaryCondition, QifCharacteristicRecord, QifPlanRecord,
-    QifRecords, QifResultRecord, RequirementRecord, SourceFileProvenance, StepAssemblyPartLink,
-    StepAssemblyRecord, StepPartAttributeRecord, StepPartAttributeValue, StepPartRecord,
-    StepRecords,
+    QifPmiDefinitionRecord, QifRecords, QifResultRecord, RequirementRecord, SourceFileProvenance,
+    StepAssemblyPartLink, StepAssemblyRecord, StepPartAttributeRecord, StepPartAttributeValue,
+    StepPartRecord, StepRecords,
 };
 pub use relate_store::{
     canonical_graph_json, canonical_graph_json_bytes, export_relate_graph,

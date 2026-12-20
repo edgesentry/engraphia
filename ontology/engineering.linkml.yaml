@@ -141,6 +141,28 @@ classes:
       - executes_plan
       - verifies_characteristic
       - verifies_requirement
+  PmiCharacteristicDefinition:
+    description: One QIF 3.0 PMI tolerance definition joined from CharacteristicDefinitions and CharacteristicNominals (no physical measurement result).
+    slots:
+      - id
+      - definition_id
+      - nominal_id
+      - document_qpid
+      - kind
+      - name
+      - designator
+      - target_value
+      - target_unit
+      - tolerance_value
+      - tolerance_min
+      - tolerance_max
+      - tolerance_unit
+      - defined_as_limit
+      - source_file
+      - source_identifier
+      - source_sha256
+      - defines_pmi_for_part
+      - specifies_pmi_for_requirement
   PrioraNode:
     description: Referenced public node from an immutable Priora snapshot attribution sidecar.
     slots:
@@ -310,6 +332,33 @@ slots:
   license:
     range: string
     required: true
+  definition_id:
+    range: string
+    required: true
+  nominal_id:
+    range: string
+  document_qpid:
+    range: string
+    required: true
+  kind:
+    range: string
+    required: true
+  designator:
+    range: string
+  target_value:
+    range: float
+  target_unit:
+    range: string
+  tolerance_value:
+    range: float
+  tolerance_min:
+    range: float
+  tolerance_max:
+    range: float
+  tolerance_unit:
+    range: string
+  defined_as_limit:
+    range: boolean
 
   has_part:
     range: Part
@@ -473,8 +522,21 @@ slots:
         expected_verdict:
           datatype: string
           required: false
-  references_priora:
-    range: PrioraNode
+  defines_pmi_for_part:
+    range: Part
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true
+  specifies_pmi_for_requirement:
+    range: Requirement
     annotations:
       relationship_properties:
         source_file:

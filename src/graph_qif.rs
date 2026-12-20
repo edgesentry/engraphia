@@ -1,7 +1,7 @@
 use crate::graph::{add_edge, add_node};
 use crate::graph_types::{
-    edge, insert_float, insert_optional_float, insert_optional_string, insert_provenance,
-    insert_string, node, require_node, GraphEdge, GraphNode, GraphProperties,
+    edge, insert_float, insert_optional_bool, insert_optional_float, insert_optional_string,
+    insert_provenance, insert_string, node, require_node, GraphEdge, GraphNode, GraphProperties,
 };
 use crate::model::Mapping;
 use crate::parse_qif::parse_qif_records;
@@ -21,10 +21,100 @@ pub(crate) fn append_qif_graph(
         if !mapping.inspection_links.is_empty() {
             return Err("mapping defines inspection_links but has no files.qif entry".to_string());
         }
+        if !mapping.pmi_definition_links.is_empty() {
+            return Err(
+                "mapping defines pmi_definition_links but has no files.qif entry".to_string(),
+            );
+        }
         return Ok(());
     };
 
     let qif = parse_qif_records(base_dir, qif_path)?;
+    let mut pmi_by_def_id = BTreeMap::new();
+    for pmi in &qif.pmi_definitions {
+        let mut properties = GraphProperties::new();
+        insert_string(&mut properties, "definition_id", pmi.definition_id.clone());
+        insert_optional_string(&mut properties, "nominal_id", pmi.nominal_id.clone());
+        insert_string(&mut properties, "document_qpid", pmi.document_qpid.clone());
+        insert_string(&mut properties, "kind", pmi.kind.clone());
+        insert_string(&mut properties, "name", pmi.name.clone());
+        insert_optional_string(&mut properties, "designator", pmi.designator.clone());
+        insert_optional_float(&mut properties, "target_value", pmi.target_value);
+        insert_optional_string(&mut properties, "target_unit", pmi.target_unit.clone());
+        insert_optional_float(&mut properties, "tolerance_value", pmi.tolerance_value);
+        insert_optional_float(&mut properties, "tolerance_min", pmi.tolerance_min);
+        insert_optional_float(&mut properties, "tolerance_max", pmi.tolerance_max);
+        insert_optional_string(
+            &mut properties,
+            "tolerance_unit",
+            pmi.tolerance_unit.clone(),
+        );
+        insert_optional_bool(&mut properties, "defined_as_limit", pmi.defined_as_limit);
+        insert_provenance(&mut properties, &pmi.source, &pmi.id);
+        add_node(
+            nodes,
+            seen_nodes,
+            node("PmiCharacteristicDefinition", pmi.id.clone(), properties),
+        )?;
+        pmi_by_def_id.insert(pmi.definition_id.as_str(), pmi);
+    }
+
+    for link in &mapping.pmi_definition_links {
+        if link.qif_document_qpid != qif.document_qpid {
+            return Err(format!(
+                "pmi_definition_links document QPId {} does not match QIF {}",
+                link.qif_document_qpid, qif.document_qpid
+            ));
+        }
+        let pmi = pmi_by_def_id
+            .get(link.qif_characteristic_definition_id.as_str())
+            .ok_or_else(|| {
+                format!(
+                    "pmi_definition_links references unknown QIF definition id {}",
+                    link.qif_characteristic_definition_id
+                )
+            })?;
+        if let Some(expected_nom) = link.qif_characteristic_nominal_id.as_deref() {
+            if pmi.nominal_id.as_deref() != Some(expected_nom) {
+                return Err(format!(
+                    "pmi_definition_links nominal id mismatch for definition {}: expected {expected_nom}, found {:?}",
+                    pmi.definition_id, pmi.nominal_id
+                ));
+            }
+        }
+        require_node(nodes, "Part", &link.step_product_id)?;
+        require_node(nodes, "Requirement", &link.reqif_spec_object_identifier)?;
+        add_edge(
+            edges,
+            edge(
+                "defines_pmi_for_part",
+                "PmiCharacteristicDefinition",
+                &pmi.id,
+                "Part",
+                &link.step_product_id,
+                mapping_source,
+                format!(
+                    "pmi_definition_links[{}->part:{}]",
+                    pmi.id, link.step_product_id
+                ),
+            ),
+        )?;
+        add_edge(
+            edges,
+            edge(
+                "specifies_pmi_for_requirement",
+                "PmiCharacteristicDefinition",
+                &pmi.id,
+                "Requirement",
+                &link.reqif_spec_object_identifier,
+                mapping_source,
+                format!(
+                    "pmi_definition_links[{}->req:{}]",
+                    pmi.id, link.reqif_spec_object_identifier
+                ),
+            ),
+        )?;
+    }
     let mut char_by_id = BTreeMap::new();
     let mut char_by_qpid = BTreeMap::new();
     for ch in &qif.characteristics {

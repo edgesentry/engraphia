@@ -71,6 +71,41 @@
       "source": "self-made",
       "license": "Apache-2.0",
       "sha256": "bec44ca811d916f60d9c678e678278c73e7e19ed06b14176168bf16bd16bae48"
+    },
+    {
+      "path": "samples/public/nist_ctc_01/nist_ctc_01_asme1_ap242-e1.stp",
+      "format": "STEP AP242 ed.1 (ISO 10303-21)",
+      "source": "https://raw.githubusercontent.com/cadmpeg/cadmpeg/main/corpus/nist-pmi/step/nist_ctc_01_asme1_ap242-e1.stp",
+      "license": "LicenseRef-NIST-PD",
+      "sha256": "85a5752da05f53c456ca3a9e038c90358e1d5a3141d1f0d6e5f0970f2356e821"
+    },
+    {
+      "path": "samples/public/nist_ctc_01/nist_ctc_01_asme1_ap242.qif",
+      "format": "QIF 3.0 (ISO 23952:2020) PMI tolerance definitions only",
+      "source": "https://raw.githubusercontent.com/QualityInformationFramework/qif-community/master/samples/NISTmodels/nist_ctc_01_asme1_ap242.qif",
+      "license": "BSL-1.0",
+      "sha256": "103254361d09f47fc7498f21b8e9317c3112d8eb26c751cb64e0d6243c56bc9d"
+    },
+    {
+      "path": "samples/public/nist_ctc_01/nist_ctc_01_requirements.reqif",
+      "format": "ReqIF 1.0",
+      "source": "self-made",
+      "license": "Apache-2.0",
+      "sha256": "dccd53b269e6cbca4fc86603aad9fcc845a69ebb0cf60105deec4a3c345bf21e"
+    },
+    {
+      "path": "samples/public/nist_ctc_01/mapping.json",
+      "format": "JSON mapping of join identifiers",
+      "source": "self-made",
+      "license": "Apache-2.0",
+      "sha256": "3a2d3469bf953b3b524eec4080dab93d3d541b3ddf2cbdf03bb4124a1b41cb7f"
+    },
+    {
+      "path": "samples/public/nist_ctc_01/manifest.json",
+      "format": "JSON dataset manifest",
+      "source": "self-made",
+      "license": "Apache-2.0",
+      "sha256": "0803380f1b07a2188ea399cc13935268d75b68fcd785a38eb3db213ecc03ac4f"
     }
   ],
   "calculix_generation": {

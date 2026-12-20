@@ -4,6 +4,7 @@
 //! - Length: `m`, `mm`, `um`
 //! - Force: `N`, `kN`
 //! - Stress: `Pa`, `kPa`, `MPa`, `GPa`
+//! - Angle: `rad`, `deg`
 //!
 //! Unit codes are case-sensitive. Unknown codes and cross-dimension conversions
 //! always return an explicit error without implicit fallback.
@@ -18,6 +19,7 @@ pub enum Dimension {
     Length,
     Force,
     Stress,
+    Angle,
 }
 
 impl fmt::Display for Dimension {
@@ -26,6 +28,7 @@ impl fmt::Display for Dimension {
             Self::Length => f.write_str("length"),
             Self::Force => f.write_str("force"),
             Self::Stress => f.write_str("stress"),
+            Self::Angle => f.write_str("angle"),
         }
     }
 }
@@ -42,6 +45,8 @@ pub enum UcumUnit {
     Kilopascal,
     Megapascal,
     Gigapascal,
+    Radian,
+    Degree,
 }
 
 impl UcumUnit {
@@ -57,6 +62,8 @@ impl UcumUnit {
             Self::Kilopascal => "kPa",
             Self::Megapascal => "MPa",
             Self::Gigapascal => "GPa",
+            Self::Radian => "rad",
+            Self::Degree => "deg",
         }
     }
 
@@ -68,11 +75,12 @@ impl UcumUnit {
             Self::Pascal | Self::Kilopascal | Self::Megapascal | Self::Gigapascal => {
                 Dimension::Stress
             }
+            Self::Radian | Self::Degree => Dimension::Angle,
         }
     }
 
     /// Multiplicative factor converting a value in this unit to the SI base unit
-    /// (`m` for length, `N` for force, `Pa` for stress).
+    /// (`m` for length, `N` for force, `Pa` for stress, `rad` for angle).
     pub const fn scale_to_si(self) -> f64 {
         match self {
             Self::Meter => 1.0,
@@ -84,6 +92,8 @@ impl UcumUnit {
             Self::Kilopascal => 1e3,
             Self::Megapascal => 1e6,
             Self::Gigapascal => 1e9,
+            Self::Radian => 1.0,
+            Self::Degree => std::f64::consts::PI / 180.0,
         }
     }
 }
@@ -106,6 +116,8 @@ pub fn parse_ucum_unit(code: &str) -> Result<UcumUnit, String> {
         "kPa" => Ok(UcumUnit::Kilopascal),
         "MPa" => Ok(UcumUnit::Megapascal),
         "GPa" => Ok(UcumUnit::Gigapascal),
+        "rad" => Ok(UcumUnit::Radian),
+        "deg" => Ok(UcumUnit::Degree),
         other => Err(format!("unsupported or invalid UCUM unit code '{other}'")),
     }
 }

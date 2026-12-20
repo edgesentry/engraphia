@@ -73,14 +73,37 @@ fn simple_record<'a>(
     }
 }
 
+fn simple_record_any<'a>(
+    entities: &BTreeMap<u64, EntityRef<'a>>,
+    id: u64,
+    kinds: &[&str],
+) -> Result<&'a Record, String> {
+    match entities.get(&id) {
+        Some(EntityRef::Simple(record)) if kinds.contains(&record.name.as_str()) => Ok(record),
+        Some(_) => Err(format!(
+            "entity {} is not a simple {} record",
+            entity_name(id),
+            kinds.join(" or ")
+        )),
+        None => Err(format!("entity instance {} is missing", entity_name(id))),
+    }
+}
+
 fn resolve_definition_product(
     entities: &BTreeMap<u64, EntityRef<'_>>,
     definition_id: u64,
 ) -> Result<(u64, u64, u64), String> {
     let definition = simple_record(entities, definition_id, "PRODUCT_DEFINITION")?;
     let formation_id = entity_argument(definition, 2, "PRODUCT_DEFINITION")?;
-    let formation = simple_record(entities, formation_id, "PRODUCT_DEFINITION_FORMATION")?;
-    let product_id = entity_argument(formation, 2, "PRODUCT_DEFINITION_FORMATION")?;
+    let formation = simple_record_any(
+        entities,
+        formation_id,
+        &[
+            "PRODUCT_DEFINITION_FORMATION",
+            "PRODUCT_DEFINITION_FORMATION_WITH_SPECIFIED_SOURCE",
+        ],
+    )?;
+    let product_id = entity_argument(formation, 2, formation.name.as_str())?;
     simple_record(entities, product_id, "PRODUCT")?;
     Ok((definition_id, formation_id, product_id))
 }
@@ -242,6 +265,7 @@ fn collect_attributes(
     entities: &BTreeMap<u64, EntityRef<'_>>,
     part_definitions: &BTreeSet<u64>,
     source: &SourceFileProvenance,
+    skip_unsupported_items: bool,
 ) -> Result<Vec<StepPartAttributeRecord>, String> {
     let mut indexed = Vec::new();
     for entity in entities.values() {
@@ -265,7 +289,11 @@ fn collect_attributes(
         let (part_product_id, _, _) = product_fields(part_product)?;
         let item_ids = reference_list(arguments(representation).get(1), "REPRESENTATION items")?;
         for item_id in item_ids {
-            let (attribute_name, value) = representation_item_attribute(entities, item_id)?;
+            let (attribute_name, value) = match representation_item_attribute(entities, item_id) {
+                Ok(pair) => pair,
+                Err(_) if skip_unsupported_items => continue,
+                Err(error) => return Err(error),
+            };
             indexed.push((
                 item_id,
                 StepPartAttributeRecord {
@@ -286,6 +314,68 @@ fn collect_attributes(
     Ok(indexed.into_iter().map(|(_, record)| record).collect())
 }
 
+fn parse_single_part_records(
+    entities: &BTreeMap<u64, EntityRef<'_>>,
+    source: SourceFileProvenance,
+) -> Result<StepRecords, String> {
+    let mut definitions = Vec::new();
+    for (id, entity) in entities {
+        if let EntityRef::Simple(record) = entity {
+            if record.name == "PRODUCT_DEFINITION" {
+                definitions.push(*id);
+            }
+        }
+    }
+    if definitions.is_empty() {
+        return Err(
+            "no NEXT_ASSEMBLY_USAGE_OCCURRENCE or PRODUCT_DEFINITION entities found".to_string(),
+        );
+    }
+    let mut resolved = BTreeMap::new();
+    for def_id in definitions {
+        let (_, formation_id, product_id) = resolve_definition_product(entities, def_id)?;
+        resolved.entry(product_id).or_insert((def_id, formation_id));
+    }
+    if resolved.len() != 1 {
+        return Err(format!(
+            "no NEXT_ASSEMBLY_USAGE_OCCURRENCE entities found and expected 1 single-part PRODUCT, found {}",
+            resolved.len()
+        ));
+    }
+    let (&product_entity, &(definition_entity, formation_entity)) = resolved
+        .iter()
+        .next()
+        .ok_or_else(|| "single-part PRODUCT set is empty".to_string())?;
+    let product_record = simple_record(entities, product_entity, "PRODUCT")?;
+    let (product_id, name, description) = product_fields(product_record)?;
+    let mut part_definitions = BTreeSet::new();
+    part_definitions.insert(definition_entity);
+    let part_attributes = collect_attributes(entities, &part_definitions, &source, true)?;
+    let part = StepPartRecord {
+        entity_name: entity_name(product_entity),
+        formation_entity_name: entity_name(formation_entity),
+        definition_entity_name: entity_name(definition_entity),
+        product_id: product_id.clone(),
+        name: name.clone(),
+        description: description.clone(),
+        source: source.clone(),
+    };
+    Ok(StepRecords {
+        assembly: StepAssemblyRecord {
+            entity_name: entity_name(product_entity),
+            formation_entity_name: entity_name(formation_entity),
+            definition_entity_name: entity_name(definition_entity),
+            product_id,
+            name,
+            description,
+            part_links: Vec::new(),
+            source,
+        },
+        parts: vec![part],
+        part_attributes,
+    })
+}
+
 fn parse_exchange_records(
     exchange: &Exchange,
     source: SourceFileProvenance,
@@ -300,7 +390,7 @@ fn parse_exchange_records(
         }
     }
     if usages.is_empty() {
-        return Err("no NEXT_ASSEMBLY_USAGE_OCCURRENCE entities found".to_string());
+        return parse_single_part_records(&entities, source);
     }
     let mut parent_definitions = BTreeSet::new();
     for (_, usage) in &usages {
@@ -373,7 +463,7 @@ fn parse_exchange_records(
             part_links.len()
         ));
     }
-    let part_attributes = collect_attributes(&entities, &seen_part_definitions, &source)?;
+    let part_attributes = collect_attributes(&entities, &seen_part_definitions, &source, false)?;
     if part_attributes.is_empty() {
         return Err("no part attribute records found".to_string());
     }
@@ -393,9 +483,59 @@ fn parse_exchange_records(
     })
 }
 
+/// Replace empty list literal parameters `()` with STEP omitted marker `$`
+/// outside single-quoted string literals so `ruststep` 0.4.0 can tokenize
+/// AP242 PMI presentation entities such as `COMPLEX_TRIANGULATED_SURFACE_SET`.
+/// Complex entity component calls such as `CHARACTERIZED_REPRESENTATION()` are
+/// left untouched because they are not preceded by `,` or `(`.
+pub(crate) fn normalize_empty_step_lists(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let chars: Vec<char> = text.chars().collect();
+    let mut i = 0;
+    let mut in_string = false;
+    let mut prev_non_ws: Option<char> = None;
+
+    while i < chars.len() {
+        let ch = chars[i];
+        if ch == '\'' {
+            out.push(ch);
+            if in_string && i + 1 < chars.len() && chars[i + 1] == '\'' {
+                out.push('\'');
+                i += 2;
+                continue;
+            }
+            in_string = !in_string;
+            if !in_string {
+                prev_non_ws = Some('\'');
+            }
+            i += 1;
+            continue;
+        }
+        if !in_string && ch == '(' && matches!(prev_non_ws, Some(',') | Some('(')) {
+            let mut j = i + 1;
+            while j < chars.len() && chars[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            if j < chars.len() && chars[j] == ')' {
+                out.push('$');
+                prev_non_ws = Some('$');
+                i = j + 1;
+                continue;
+            }
+        }
+        out.push(ch);
+        if !in_string && !ch.is_ascii_whitespace() {
+            prev_non_ws = Some(ch);
+        }
+        i += 1;
+    }
+    out
+}
+
 pub fn parse_step_records(base_dir: &Path, relative_path: &str) -> Result<StepRecords, String> {
     let (text, source) = read_text_with_provenance(base_dir, relative_path)?;
-    let exchange = ruststep::parser::parse(&text)
+    let normalized = normalize_empty_step_lists(&text);
+    let exchange = ruststep::parser::parse(&normalized)
         .map_err(|error| format!("{relative_path}: cannot parse STEP Part 21 exchange: {error}"))?;
     parse_exchange_records(&exchange, source).map_err(|error| format!("{relative_path}: {error}"))
 }

@@ -1,0 +1,75 @@
+{
+  "source": "public-nist-ctc-01-plus-explicit-reqif-fixture",
+  "license": "Apache-2.0",
+  "description": "Explicit join identifiers linking the public NIST CTC-01 STEP AP242 ed.1 single-part product ('NIST Test Case 1'), the public NIST CTC-01 QIF 3.0 PMI tolerance definitions (document QPId 6e206109-f027-4a5e-8138-99308066435b), and a self-made ReqIF requirement fixture. No physical inspection measurement results are included or inferred.",
+  "files": {
+    "step": "samples/public/nist_ctc_01/nist_ctc_01_asme1_ap242-e1.stp",
+    "reqif": "samples/public/nist_ctc_01/nist_ctc_01_requirements.reqif",
+    "qif": "samples/public/nist_ctc_01/nist_ctc_01_asme1_ap242.qif"
+  },
+  "assembly": {
+    "step_product_id": "NIST Test Case 1",
+    "step_product_entity": "#4374",
+    "step_product_definition_entity": "#4368"
+  },
+  "parts": [
+    {
+      "step_product_id": "NIST Test Case 1",
+      "step_product_entity": "#4374",
+      "step_product_definition_entity": "#4368",
+      "step_assembly_usage_entity": "",
+      "material": ""
+    }
+  ],
+  "requirements": [
+    {
+      "reqif_spec_object_identifier": "NIST-CTC01-REQ-FLATNESS-001",
+      "text_attribute": "ReqIF.Text",
+      "threshold_attribute": "ToleranceLimitMm",
+      "threshold_value": 0.2,
+      "threshold_unit": "mm",
+      "threshold_operator": "le",
+      "comparison": "PMI flatness tolerance value definition (no measurement result)"
+    },
+    {
+      "reqif_spec_object_identifier": "NIST-CTC01-REQ-SIZE-001",
+      "text_attribute": "ReqIF.Text",
+      "threshold_attribute": "ToleranceLimitMm",
+      "threshold_value": 35.0,
+      "threshold_unit": "mm",
+      "threshold_operator": "range",
+      "threshold_min": 34.8,
+      "threshold_max": 35.0,
+      "comparison": "PMI linear size target 35 mm with offset -0.2 mm to 0 mm (no measurement result)"
+    }
+  ],
+  "analyses": [],
+  "requirement_applies_to_part": [
+    {
+      "reqif_spec_object_identifier": "NIST-CTC01-REQ-FLATNESS-001",
+      "step_product_id": "NIST Test Case 1"
+    },
+    {
+      "reqif_spec_object_identifier": "NIST-CTC01-REQ-SIZE-001",
+      "step_product_id": "NIST Test Case 1"
+    }
+  ],
+  "analysis_verifies_requirement": [],
+  "inspection_links": [],
+  "pmi_definition_links": [
+    {
+      "qif_document_qpid": "6e206109-f027-4a5e-8138-99308066435b",
+      "qif_characteristic_definition_id": "1469",
+      "qif_characteristic_nominal_id": "1470",
+      "step_product_id": "NIST Test Case 1",
+      "reqif_spec_object_identifier": "NIST-CTC01-REQ-FLATNESS-001"
+    },
+    {
+      "qif_document_qpid": "6e206109-f027-4a5e-8138-99308066435b",
+      "qif_characteristic_definition_id": "1472",
+      "qif_characteristic_nominal_id": "1473",
+      "step_product_id": "NIST Test Case 1",
+      "reqif_spec_object_identifier": "NIST-CTC01-REQ-SIZE-001"
+    }
+  ]
+}
