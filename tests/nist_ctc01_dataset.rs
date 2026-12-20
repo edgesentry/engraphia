@@ -135,7 +135,7 @@ fn qif_rejects_empty_document_with_zero_items() {
     let err = parse_qif_document(empty_qif).unwrap_err();
     assert!(
         err.contains("0 definitions") && err.contains("0 results"),
-        "unexpected error: {err}"
+        "empty QIF error did not contain expected zero-count message"
     );
 }
 
