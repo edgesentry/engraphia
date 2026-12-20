@@ -169,6 +169,9 @@ fn mapping_data_paths(mapping: &engraphia::Mapping) -> Vec<&str> {
     paths.insert(mapping.files.calculix_input.as_str());
     paths.insert(mapping.files.calculix_result_dat.as_str());
     paths.insert(mapping.files.calculix_result_frd.as_str());
+    if let Some(qif) = mapping.files.qif.as_deref() {
+        paths.insert(qif);
+    }
     for analysis in &mapping.analyses {
         paths.insert(analysis.input_file.as_str());
         paths.insert(analysis.metric_source_file.as_str());

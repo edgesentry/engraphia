@@ -27,16 +27,20 @@ pub const REQUIREMENT_BY_ID_ROLE: &str = "requirement_by_id";
 pub const PARTS_FOR_REQUIREMENT_ROLE: &str = "parts_for_requirement";
 pub const ANALYSES_VERIFYING_REQUIREMENT_ROLE: &str = "analyses_verifying_requirement";
 
-const REQUIREMENT_COLUMNS: [&str; 5] = [
+const REQUIREMENT_COLUMNS: [&str; 7] = [
     "requirement_id",
-    "requirement_max_displacement_mm",
+    "requirement_threshold_value",
+    "requirement_threshold_unit",
+    "requirement_threshold_operator",
     "requirement_source_file",
     "requirement_source_identifier",
     "requirement_source_sha256",
 ];
-const PART_COLUMNS: [&str; 9] = [
+const PART_COLUMNS: [&str; 11] = [
     "requirement_id",
-    "requirement_max_displacement_mm",
+    "requirement_threshold_value",
+    "requirement_threshold_unit",
+    "requirement_threshold_operator",
     "requirement_source_file",
     "requirement_source_identifier",
     "requirement_source_sha256",
@@ -45,14 +49,17 @@ const PART_COLUMNS: [&str; 9] = [
     "part_source_identifier",
     "part_source_sha256",
 ];
-const ANALYSIS_COLUMNS: [&str; 10] = [
+const ANALYSIS_COLUMNS: [&str; 13] = [
     "requirement_id",
-    "requirement_max_displacement_mm",
+    "requirement_threshold_value",
+    "requirement_threshold_unit",
+    "requirement_threshold_operator",
     "requirement_source_file",
     "requirement_source_identifier",
     "requirement_source_sha256",
     "analysis_id",
-    "analysis_maximum_displacement_mm",
+    "analysis_maximum_displacement",
+    "analysis_displacement_unit",
     "analysis_source_file",
     "analysis_source_identifier",
     "analysis_source_sha256",
@@ -117,6 +124,17 @@ fn optional_float_at(row: &[Value], index: usize, column: &str) -> Result<Option
         .ok_or_else(|| format!("result column {column} is not numeric or null"))
 }
 
+fn optional_string_at(row: &[Value], index: usize, column: &str) -> Result<Option<String>, String> {
+    let value = value_at(row, index, column)?;
+    if value.is_null() {
+        return Ok(None);
+    }
+    value
+        .as_string()
+        .map(|s| Some(s.to_string()))
+        .ok_or_else(|| format!("result column {column} is not a string or null"))
+}
+
 fn float_at(row: &[Value], index: usize, column: &str) -> Result<f64, String> {
     value_at(row, index, column)?
         .as_number()
@@ -134,8 +152,12 @@ fn source_at(row: &[Value], first_index: usize, prefix: &str) -> Result<SourceRe
 fn decode_requirement_row(row: &[Value]) -> Result<RequirementDetails, String> {
     Ok(RequirementDetails {
         id: string_at(row, 0, "requirement_id")?,
-        max_displacement_mm: optional_float_at(row, 1, "requirement_max_displacement_mm")?,
-        source: source_at(row, 2, "requirement")?,
+        threshold_value: optional_float_at(row, 1, "requirement_threshold_value")?,
+        threshold_unit: optional_string_at(row, 2, "requirement_threshold_unit")?,
+        threshold_operator: optional_string_at(row, 3, "requirement_threshold_operator")?,
+        threshold_min: None,
+        threshold_max: None,
+        source: source_at(row, 4, "requirement")?,
     })
 }
 
@@ -160,9 +182,10 @@ fn decode_part_row(
 ) -> Result<PartAnswerRow, String> {
     check_requirement_projection(row, requirement, PARTS_FOR_REQUIREMENT_INTENT_PATH)?;
     Ok(PartAnswerRow {
-        part_id: string_at(row, 5, "part_id")?,
-        requirement_max_displacement_mm: requirement.max_displacement_mm,
-        source: source_at(row, 6, "part")?,
+        part_id: string_at(row, 7, "part_id")?,
+        requirement_threshold_value: requirement.threshold_value,
+        requirement_threshold_unit: requirement.threshold_unit.clone(),
+        source: source_at(row, 8, "part")?,
     })
 }
 
@@ -171,12 +194,16 @@ fn decode_analysis_row(
     requirement: &RequirementDetails,
 ) -> Result<AnalysisAnswerRow, String> {
     check_requirement_projection(row, requirement, ANALYSES_VERIFYING_REQUIREMENT_INTENT_PATH)?;
-    let maximum_displacement_mm = float_at(row, 6, "analysis_maximum_displacement_mm")?;
+    let maximum_displacement = float_at(row, 8, "analysis_maximum_displacement")?;
+    let displacement_unit = string_at(row, 9, "analysis_displacement_unit")?;
     Ok(AnalysisAnswerRow {
-        analysis_id: string_at(row, 5, "analysis_id")?,
-        maximum_displacement_mm,
-        requirement_max_displacement_mm: requirement.max_displacement_mm,
-        source: source_at(row, 7, "analysis")?,
+        analysis_id: string_at(row, 7, "analysis_id")?,
+        maximum_displacement,
+        displacement_unit,
+        requirement_threshold_value: requirement.threshold_value,
+        requirement_threshold_unit: requirement.threshold_unit.clone(),
+        requirement_threshold_operator: requirement.threshold_operator.clone(),
+        source: source_at(row, 10, "analysis")?,
         verdict: Verdict::NotEvaluated {
             reason: "verdict has not been computed".to_string(),
         },
@@ -334,8 +361,7 @@ fn answer_with_optional_traces(
         })
         .transpose()?;
 
-    let overall_verdict =
-        evaluate_requirement_verdict(requirement.max_displacement_mm, &mut analyses);
+    let overall_verdict = evaluate_requirement_verdict(&requirement, &mut analyses);
     let answer = RequirementAnswer {
         requirement,
         parts,

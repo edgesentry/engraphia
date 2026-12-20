@@ -13,6 +13,7 @@ All sample files are under `samples/`. `samples/manifest.json` records, for ever
 | `samples/calculix/plate.inp` | CalculiX input deck, hand-written | self-made |
 | `samples/calculix/plate.dat` | CalculiX printed results | self-generated (CalculiX 2.24) |
 | `samples/calculix/plate.frd` | CalculiX results | self-generated (CalculiX 2.24) |
+| `samples/qif/bracket_inspection.qif` | QIF (ISO 23952:2020) minimal Plans/Results subset, hand-written | self-made |
 | `samples/mapping.json` | join identifiers | self-made |
 
 ### Join identifiers
@@ -51,6 +52,14 @@ The same record is in `samples/manifest.json` (`calculix_generation`) and in the
 - Links not stated by any input file (`applies_to`, `analyzes`, `verifies`) come only from `samples/mapping.json` and keep `samples/mapping.json`, a deterministic entry identifier, and its SHA-256.
 - Missing links are left unlinked and reported in `UnlinkedReport`, never guessed.
 - Mapped records load into an in-memory embedded Relate database (`relate = 1.5.0`) with `source_file`, `source_identifier`, and `source_sha256` on every node and edge. Exporting and serializing the graph is deterministic and byte-identical across rebuilds.
+
+## Standards scope boundaries
+
+- **QIF (`ISO 23952:2020`) minimal subset**: `src/qif.rs` / `src/parse_qif.rs` parse only `<QIFDocument>`, `<QPId>` (UUID), `<Characteristics>` (`NominalValue`, `UnitName`, optional `LowerTolerance` / `UpperTolerance`), `<Plan>`, and `<Results>` using the `quick-xml` crate already locked in `Cargo.lock`.
+- **UCUM (`v2.3`) minimal unit normalization**: `src/units.rs` handles length (`m`, `mm`, `um`), force (`N`, `kN`), and stress (`Pa`, `kPa`, `MPa`, `GPa`) with case-sensitive parsing and explicit comparison operators (`<=`, `<`, `>=`, `>`, `==`, `range`). Unknown codes and cross-dimension mismatches fail explicitly.
+- **ReqIF v1.2 alignment (note only)**: Requirements are currently parsed from ReqIF 1.0/1.x `SPEC-OBJECT` records via `reqrs` using `ReqIF.Text` and explicit unit/operator metadata in `samples/mapping.json`. Full ReqIF v1.2 schema profile enforcement is not implemented here.
+- **SysML v2 (JSON-LD / REST API) boundary (note only)**: Live REST API clients are intentionally kept outside the `engraphia` core to preserve offline determinism. Future SysML v2 integration should ingest offline-recorded JSON-LD files via a separate adapter mapped onto the LinkML `Requirement` / `verifies` classes.
+- **Out of scope**: Full QIF 3.0 coverage, OpenUSD/glTF/JT geometry payloads, OPC UA/MTConnect streams, IOF Core ontology bodies, FMEA, commercial ECLASS dictionary bodies, and ODRL policies.
 
 ## Tests
 

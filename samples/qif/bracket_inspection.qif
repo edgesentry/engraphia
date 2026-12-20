@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<QIFDocument xmlns="http://qifstandards.org/xsd/qif3" versionQIF="3.0.0">
+  <QPId>11111111-1111-4111-8111-111111111111</QPId>
+  <Characteristics>
+    <CharacteristicDefinitions>
+      <CharacteristicDefinition id="char-def-disp">
+        <Name>Tip Displacement Magnitude</Name>
+        <UnitName>mm</UnitName>
+      </CharacteristicDefinition>
+    </CharacteristicDefinitions>
+    <CharacteristicItems>
+      <CharacteristicItem id="char-item-1">
+        <QPId>22222222-2222-4222-8222-222222222222</QPId>
+        <Name>ENG-PLATE Tip Displacement (REQ-001)</Name>
+        <CharacteristicDefinitionId>char-def-disp</CharacteristicDefinitionId>
+        <NominalValue>0.0</NominalValue>
+        <UnitName>mm</UnitName>
+        <LowerTolerance>0.0</LowerTolerance>
+        <UpperTolerance>0.2</UpperTolerance>
+      </CharacteristicItem>
+      <CharacteristicItem id="char-item-2">
+        <QPId>33333333-3333-4333-8333-333333333333</QPId>
+        <Name>ENG-PLATE Tip Displacement (REQ-002)</Name>
+        <CharacteristicDefinitionId>char-def-disp</CharacteristicDefinitionId>
+        <NominalValue>0.0</NominalValue>
+        <UnitName>mm</UnitName>
+        <LowerTolerance>0.0</LowerTolerance>
+        <UpperTolerance>0.1</UpperTolerance>
+      </CharacteristicItem>
+    </CharacteristicItems>
+  </Characteristics>
+  <Plan>
+    <MeasurementPlan id="plan-1">
+      <QPId>44444444-4444-4444-8444-444444444444</QPId>
+      <Name>ENG-PLATE CMM Tip Displacement Inspection Plan</Name>
+      <CharacteristicItemId>char-item-1</CharacteristicItemId>
+      <CharacteristicItemId>char-item-2</CharacteristicItemId>
+    </MeasurementPlan>
+  </Plan>
+  <Results>
+    <MeasurementResultsSet>
+      <MeasurementResults id="results-1">
+        <MeasuredCharacteristics>
+          <CharacteristicMeasurement id="res-1">
+            <QPId>55555555-5555-4555-8555-555555555555</QPId>
+            <CharacteristicItemId>char-item-1</CharacteristicItemId>
+            <Value>140.5</Value>
+            <UnitName>um</UnitName>
+            <Status>PASS</Status>
+          </CharacteristicMeasurement>
+          <CharacteristicMeasurement id="res-2">
+            <QPId>66666666-6666-4666-8666-666666666666</QPId>
+            <CharacteristicItemId>char-item-2</CharacteristicItemId>
+            <Value>140.5</Value>
+            <UnitName>um</UnitName>
+            <Status>FAIL</Status>
+          </CharacteristicMeasurement>
+        </MeasuredCharacteristics>
+      </MeasurementResults>
+    </MeasurementResultsSet>
+  </Results>
+</QIFDocument>

@@ -50,23 +50,29 @@ classes:
       - source_identifier
       - source_sha256
   Requirement:
-    description: Requirement parsed from a ReqIF SPEC-OBJECT.
+    description: Requirement parsed from a ReqIF SPEC-OBJECT with explicit UCUM threshold metadata.
     slots:
       - id
       - reqif_identifier
       - text
-      - max_displacement_mm
+      - threshold_value
+      - threshold_unit
+      - threshold_operator
+      - threshold_min
+      - threshold_max
       - source_file
       - source_identifier
       - source_sha256
       - applies_to
   Analysis:
-    description: CalculiX analysis case and its result metrics.
+    description: CalculiX analysis case and its unit-explicit result metrics.
     slots:
       - id
       - analysis_case_id
-      - maximum_displacement_mm
-      - maximum_stress_component_mpa
+      - maximum_displacement
+      - displacement_unit
+      - maximum_stress_component
+      - stress_unit
       - input_file
       - dat_file
       - frd_file
@@ -94,6 +100,46 @@ classes:
       - source_file
       - source_identifier
       - source_sha256
+  InspectionCharacteristic:
+    description: One QIF characteristic item with nominal value, tolerances, and QPId UUID.
+    slots:
+      - id
+      - qpid
+      - name
+      - nominal_value
+      - nominal_unit
+      - lower_tolerance
+      - upper_tolerance
+      - source_file
+      - source_identifier
+      - source_sha256
+  InspectionPlan:
+    description: One QIF measurement plan referencing characteristic items by id.
+    slots:
+      - id
+      - qpid
+      - name
+      - characteristic_item_ids
+      - source_file
+      - source_identifier
+      - source_sha256
+      - plans_characteristic
+  InspectionResult:
+    description: One QIF characteristic measurement result with explicit UCUM unit and QPId UUID.
+    slots:
+      - id
+      - qpid
+      - characteristic_item_id
+      - measured_value
+      - measured_unit
+      - reported_status
+      - source_file
+      - source_identifier
+      - source_sha256
+      - measures_part
+      - executes_plan
+      - verifies_characteristic
+      - verifies_requirement
 
 slots:
   id:
@@ -141,16 +187,30 @@ slots:
   text:
     range: string
     required: true
-  max_displacement_mm:
+  threshold_value:
+    range: float
+  threshold_unit:
+    range: string
+  threshold_operator:
+    range: string
+  threshold_min:
+    range: float
+  threshold_max:
     range: float
   analysis_case_id:
     range: string
     required: true
-  maximum_displacement_mm:
+  maximum_displacement:
     range: float
     required: true
-  maximum_stress_component_mpa:
+  displacement_unit:
+    range: string
+    required: true
+  maximum_stress_component:
     range: float
+    required: true
+  stress_unit:
+    range: string
     required: true
   input_file:
     range: string
@@ -186,6 +246,33 @@ slots:
     range: integer
   load_value:
     range: float
+  qpid:
+    range: string
+    required: true
+  nominal_value:
+    range: float
+    required: true
+  nominal_unit:
+    range: string
+    required: true
+  lower_tolerance:
+    range: float
+  upper_tolerance:
+    range: float
+  characteristic_item_ids:
+    range: string
+    required: true
+  characteristic_item_id:
+    range: string
+    required: true
+  measured_value:
+    range: float
+    required: true
+  measured_unit:
+    range: string
+    required: true
+  reported_status:
+    range: string
   source_file:
     range: string
     required: true
@@ -277,3 +364,71 @@ slots:
         source_sha256:
           datatype: string
           required: true
+  plans_characteristic:
+    range: InspectionCharacteristic
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true
+  measures_part:
+    range: Part
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true
+  executes_plan:
+    range: InspectionPlan
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true
+  verifies_characteristic:
+    range: InspectionCharacteristic
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true
+  verifies_requirement:
+    range: Requirement
+    annotations:
+      relationship_properties:
+        source_file:
+          datatype: string
+          required: true
+        source_identifier:
+          datatype: string
+          required: true
+        source_sha256:
+          datatype: string
+          required: true
+        expected_verdict:
+          datatype: string
+          required: false

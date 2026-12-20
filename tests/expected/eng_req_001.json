@@ -1,7 +1,9 @@
 {
   "requirement": {
     "id": "ENG-REQ-001",
-    "max_displacement_mm": 0.2,
+    "threshold_value": 0.2,
+    "threshold_unit": "mm",
+    "threshold_operator": "le",
     "source": {
       "source_file": "samples/reqif/bracket_requirements.reqif",
       "source_identifier": "ENG-REQ-001",
@@ -11,7 +13,8 @@
   "parts": [
     {
       "part_id": "ENG-PLATE",
-      "requirement_max_displacement_mm": 0.2,
+      "requirement_threshold_value": 0.2,
+      "requirement_threshold_unit": "mm",
       "source": {
         "source_file": "samples/step/bracket_assembly.step",
         "source_identifier": "#20",
@@ -22,8 +25,11 @@
   "analyses": [
     {
       "analysis_id": "ENG-CCX-PLATE-STATIC-001",
-      "maximum_displacement_mm": 0.14057238068413694,
-      "requirement_max_displacement_mm": 0.2,
+      "maximum_displacement": 0.14057238068413694,
+      "displacement_unit": "mm",
+      "requirement_threshold_value": 0.2,
+      "requirement_threshold_unit": "mm",
+      "requirement_threshold_operator": "le",
       "source": {
         "source_file": "samples/calculix/plate.inp",
         "source_identifier": "ENG-CCX-PLATE-STATIC-001",

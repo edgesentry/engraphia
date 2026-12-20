@@ -11,6 +11,7 @@ serde_json = "=1.0.157"
 sha2 = "=0.10.9"
 ruststep = "=0.4.0"
 reqrs = "=0.2.2"
+quick-xml = "=0.36.2"
 relate = { version = "=1.5.0", default-features = false }
 ontographia-core = { git = "https://github.com/edgesentry/ontographia", rev = "f354418ae65a25d0e912591d5d41e70ed8c1bfb3" }
 ontographia-adapters = { git = "https://github.com/edgesentry/ontographia", rev = "f354418ae65a25d0e912591d5d41e70ed8c1bfb3" }

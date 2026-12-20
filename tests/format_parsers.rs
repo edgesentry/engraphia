@@ -187,7 +187,7 @@ fn reqif_records_have_handwritten_text_and_thresholds() {
     for (record, (identifier, text, threshold)) in records.iter().zip(expected) {
         assert_eq!(record.identifier, identifier);
         assert_eq!(record.text, text);
-        assert_eq!(record.max_displacement_mm, threshold);
+        assert_eq!(record.threshold_value, threshold);
         assert_eq!(
             record.source.file_name,
             "samples/reqif/bracket_requirements.reqif"
@@ -224,15 +224,17 @@ fn calculix_record_combines_input_results_and_mapping() {
         ]
     );
     assert!(
-        (record.maximum_displacement_mm - 0.14057238068413694).abs() < 1e-15,
+        (record.maximum_displacement - 0.14057238068413694).abs() < 1e-15,
         "unexpected maximum displacement {}",
-        record.maximum_displacement_mm
+        record.maximum_displacement
     );
+    assert_eq!(record.displacement_unit, "mm");
     assert!(
-        (record.maximum_stress_component_mpa - 23.40133).abs() < 1e-8,
+        (record.maximum_stress_component - 23.40133).abs() < 1e-8,
         "unexpected maximum stress component {}",
-        record.maximum_stress_component_mpa
+        record.maximum_stress_component
     );
+    assert_eq!(record.stress_unit, "MPa");
     assert_eq!(
         record.analyzed_part_step_product_id.as_deref(),
         Some("ENG-PLATE")
@@ -266,7 +268,7 @@ fn calculix_record_combines_input_results_and_mapping() {
     assert_eq!(mapping.file_name, MAPPING_PATH);
     assert_eq!(
         mapping.sha256,
-        "91d0266149bdb269eb38af1a63984b5411003e64f1c79f79cc4d5d78b4c8fcff"
+        "2d60d6dc4a6bc99b85dac4197de2e4ae1b8a6a20b6614192beec20d2d08f2b55"
     );
 }
 

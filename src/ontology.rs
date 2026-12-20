@@ -3,21 +3,37 @@ use ontographia_core::com::{CanonicalOntology, Datatype};
 use std::path::{Path, PathBuf};
 
 pub const ENGINEERING_ONTOLOGY_PATH: &str = "ontology/engineering.linkml.yaml";
-pub const ENGINEERING_CLASSES: [&str; 6] = [
+pub const ENGINEERING_CLASSES: [&str; 9] = [
     "Assembly",
     "Part",
     "PartAttribute",
     "Requirement",
     "Analysis",
     "BoundaryCondition",
+    "InspectionCharacteristic",
+    "InspectionPlan",
+    "InspectionResult",
 ];
-pub const ENGINEERING_RELATIONSHIPS: [(&str, &str, &str); 6] = [
+pub const ENGINEERING_RELATIONSHIPS: [(&str, &str, &str); 11] = [
     ("has_part", "Assembly", "Part"),
     ("has_attribute", "Part", "PartAttribute"),
     ("applies_to", "Requirement", "Part"),
     ("analyzes", "Analysis", "Part"),
     ("verifies", "Analysis", "Requirement"),
     ("has_boundary_condition", "Analysis", "BoundaryCondition"),
+    (
+        "plans_characteristic",
+        "InspectionPlan",
+        "InspectionCharacteristic",
+    ),
+    ("measures_part", "InspectionResult", "Part"),
+    ("executes_plan", "InspectionResult", "InspectionPlan"),
+    (
+        "verifies_characteristic",
+        "InspectionResult",
+        "InspectionCharacteristic",
+    ),
+    ("verifies_requirement", "InspectionResult", "Requirement"),
 ];
 pub const RELATIONSHIP_PROVENANCE_PROPERTIES: [&str; 3] =
     ["source_file", "source_identifier", "source_sha256"];
