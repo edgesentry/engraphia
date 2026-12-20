@@ -1,5 +1,6 @@
 use engraphia::{
-    answer_requirement_question_with_intents_dir, build_engineering_graph, emit_answer_provenance,
+    answer_requirement_question_with_intents_dir, answer_requirement_question_with_query_traces,
+    build_engineering_graph, emit_answer_provenance, emit_joined_provenance,
     engineering_ontology_path, load_engineering_ontology_from_path, load_graph_into_relate,
     read_mapping, ProvenanceOptions, DEFAULT_SNAPSHOT_ID, ENGINEERING_ONTOLOGY_PATH,
 };
@@ -7,7 +8,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const USAGE: &str = "Usage: engraphia --samples-dir <path> --intents-dir <path> --requirement <id> [--ontology <path>] [--snapshot-id <id>] [--generated-at <iso8601>] [--prov-o] [--prov-out <path>] [--prov-only]
+const USAGE: &str = "Usage: engraphia --samples-dir <path> --intents-dir <path> --requirement <id> [--ontology <path>] [--snapshot-id <id>] [--generated-at <iso8601>] [--prov-o] [--prov-out <path>] [--prov-only] [--prov-joined] [--prov-joined-out <path>]
 
 Evaluate a requirement against the joined engineering samples.
 
@@ -21,6 +22,10 @@ Options:
   --prov-o                Append PROV-O Turtle after the answer JSON
   --prov-out <path>       Write PROV-O Turtle to a file
   --prov-only             Print only PROV-O Turtle
+  --prov-joined           Print only joined engraphia/Ontographia PROV-O Turtle;
+                          overrides --prov-o and --prov-only stdout modes
+  --prov-joined-out <path>
+                          Write joined PROV-O Turtle to a file
   -h, --help              Print this help
 ";
 
@@ -35,6 +40,8 @@ struct CliArgs {
     prov_o: bool,
     prov_out: Option<PathBuf>,
     prov_only: bool,
+    prov_joined: bool,
+    prov_joined_out: Option<PathBuf>,
 }
 
 fn value_after(args: &[String], index: &mut usize, flag: &str) -> Result<String, String> {
@@ -58,6 +65,8 @@ fn parse_args(args: &[String]) -> Result<Option<CliArgs>, String> {
     let mut prov_o = false;
     let mut prov_out = None;
     let mut prov_only = false;
+    let mut prov_joined = false;
+    let mut prov_joined_out = None;
 
     let mut index = 0usize;
     while index < args.len() {
@@ -89,6 +98,14 @@ fn parse_args(args: &[String]) -> Result<Option<CliArgs>, String> {
                 prov_out = Some(PathBuf::from(value_after(args, &mut index, "--prov-out")?))
             }
             "--prov-only" => prov_only = true,
+            "--prov-joined" => prov_joined = true,
+            "--prov-joined-out" => {
+                prov_joined_out = Some(PathBuf::from(value_after(
+                    args,
+                    &mut index,
+                    "--prov-joined-out",
+                )?))
+            }
             "--help" | "-h" => return Ok(None),
             unknown if unknown.starts_with('-') => return Err(format!("unknown option {unknown}")),
             positional => return Err(format!("unexpected positional argument {positional}")),
@@ -125,6 +142,8 @@ fn parse_args(args: &[String]) -> Result<Option<CliArgs>, String> {
         prov_o,
         prov_out,
         prov_only,
+        prov_joined,
+        prov_joined_out,
     }))
 }
 
@@ -217,33 +236,68 @@ fn execute(args: CliArgs) -> Result<(), String> {
     let (base_dir, mapping_path) = resolve_mapping_location(&samples_dir)?;
     let graph = build_engineering_graph(&base_dir, &mapping_path)?;
     let database = load_graph_into_relate(&graph, &ontology)?;
-    let answer = answer_requirement_question_with_intents_dir(
-        &database,
-        &ontology,
-        &intents_dir,
-        &args.requirement,
-    )?;
+    let joined_needed = args.prov_joined || args.prov_joined_out.is_some();
+    let (answer, traces) = if joined_needed {
+        let (answer, traces) = answer_requirement_question_with_query_traces(
+            &database,
+            &ontology,
+            &intents_dir,
+            &args.requirement,
+        )?;
+        (answer, Some(traces))
+    } else {
+        let answer = answer_requirement_question_with_intents_dir(
+            &database,
+            &ontology,
+            &intents_dir,
+            &args.requirement,
+        )?;
+        (answer, None)
+    };
 
     let mut answer_json = serde_json::to_string_pretty(&answer)
         .map_err(|error| format!("cannot serialize requirement answer: {error}"))?;
     answer_json.push('\n');
 
+    let provenance_options = ProvenanceOptions {
+        snapshot_id: &args.snapshot_id,
+        generated_at: args.generated_at.as_deref(),
+    };
     let provenance_needed = args.prov_o || args.prov_out.is_some() || args.prov_only;
-    let provenance = provenance_needed.then(|| {
-        emit_answer_provenance(
-            &answer,
-            &ProvenanceOptions {
-                snapshot_id: &args.snapshot_id,
-                generated_at: args.generated_at.as_deref(),
-            },
-        )
-    });
+    let provenance =
+        provenance_needed.then(|| emit_answer_provenance(&answer, &provenance_options));
     if let (Some(path), Some(turtle)) = (&args.prov_out, &provenance) {
         fs::write(path, turtle)
             .map_err(|error| format!("cannot write PROV-O Turtle {}: {error}", path.display()))?;
     }
 
-    if args.prov_only {
+    let joined = if joined_needed {
+        Some(emit_joined_provenance(
+            &answer,
+            traces
+                .as_deref()
+                .expect("joined output requires query traces"),
+            &ontology,
+            &provenance_options,
+        )?)
+    } else {
+        None
+    };
+    if let (Some(path), Some(turtle)) = (&args.prov_joined_out, &joined) {
+        fs::write(path, turtle).map_err(|error| {
+            format!(
+                "cannot write joined PROV-O Turtle {}: {error}",
+                path.display()
+            )
+        })?;
+    }
+
+    if args.prov_joined {
+        print!(
+            "{}",
+            joined.expect("--prov-joined requests joined provenance")
+        );
+    } else if args.prov_only {
         print!("{}", provenance.expect("prov-only requests provenance"));
     } else if args.prov_o && args.prov_out.is_none() {
         print!(

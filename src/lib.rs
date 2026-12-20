@@ -12,10 +12,12 @@ mod parse_calculix;
 mod parse_reqif;
 mod parse_step;
 mod prov;
+mod query_prov;
 mod records;
 mod relate_store;
 mod reqif;
 mod step;
+mod turtle_merge;
 mod verdict;
 
 pub const RELATIVE_TOLERANCE: f64 = 1e-12;
@@ -59,6 +61,11 @@ pub use prov::{
     emit_answer_provenance, engraphia_tool_iri, evaluation_activity_iri, node_entity_iri,
     snapshot_iri, source_file_entity_iri, verdict_entity_iri, ProvenanceOptions,
     DEFAULT_SNAPSHOT_ID, ENGRAPHIA_PROV_BASE_IRI, ENGRAPHIA_TOOL_BASE_IRI,
+};
+pub use query_prov::{
+    answer_requirement_question_with_query_traces, emit_intent_query_provenance,
+    emit_joined_provenance, ExecutedIntentQuery, ANALYSES_VERIFYING_REQUIREMENT_ROLE,
+    PARTS_FOR_REQUIREMENT_ROLE, REQUIREMENT_BY_ID_ROLE,
 };
 pub use records::{
     CalculixAnalysisRecord, CalculixBoundaryCondition, RequirementRecord, SourceFileProvenance,
