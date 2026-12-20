@@ -77,6 +77,7 @@ pub struct AnalysisMapping {
     pub analysis_case_id: String,
     pub input_file: String,
     pub result_files: Vec<String>,
+    #[serde(default)]
     pub analyzed_part_step_product_id: String,
     pub metric: String,
     pub metric_source_file: String,

@@ -43,6 +43,15 @@ The committed `.dat` and `.frd` files were produced by running CalculiX outside 
 
 The same record is in `samples/manifest.json` (`calculix_generation`) and in the comments of `scripts/generate_calculix_samples.sh`.
 
+## Ontology and embedded Relate graph
+
+`ontology/engineering.linkml.yaml` defines the engineering classes (`Assembly`, `Part`, `PartAttribute`, `Requirement`, `Analysis`, `BoundaryCondition`) and relationships (`has_part`, `has_attribute`, `applies_to`, `analyzes`, `verifies`, `has_boundary_condition`). The schema loads through Ontographia's LinkML adapter (`ontographia-adapters`).
+
+- Links stated by input files (`has_part`, `has_attribute`, `has_boundary_condition`) keep the input file's name, internal identifier, and SHA-256.
+- Links not stated by any input file (`applies_to`, `analyzes`, `verifies`) come only from `samples/mapping.json` and keep `samples/mapping.json`, a deterministic entry identifier, and its SHA-256.
+- Missing links are left unlinked and reported in `UnlinkedReport`, never guessed.
+- Mapped records load into an in-memory embedded Relate database (`relate = 1.5.0`) with `source_file`, `source_identifier`, and `source_sha256` on every node and edge. Exporting and serializing the graph is deterministic and byte-identical across rebuilds.
+
 ## Tests
 
 ```
