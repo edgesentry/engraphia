@@ -1,15 +1,16 @@
 use engraphia::{
     export_baseline_raw_files_prompts, export_baseline_text2cypher_prompts, load_eval_suite,
-    read_predictions_jsonl, render_summary_markdown, resolve_git_commits, run_integrated_eval,
-    score_predictions, write_jsonl, BASELINE_RAW_FILES, BASELINE_TEXT2CYPHER, EVAL_QUESTIONS_PATH,
+    read_predictions_jsonl, render_summary_markdown, resolve_git_commits_with_overrides,
+    run_integrated_eval, score_predictions, write_jsonl, BASELINE_RAW_FILES, BASELINE_TEXT2CYPHER,
+    EVAL_QUESTIONS_PATH,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
 
 const EVAL_USAGE: &str = "Usage:
   engraphia eval export-prompts --baseline <raw_files|text2cypher> --out <path.jsonl> [--questions <path>] [--repo-root <path>]
-  engraphia eval run-integrated --out <predictions.jsonl> [--questions <path>] [--repo-root <path>] [--summary-json <path>] [--summary-md <path>] [--ontographia-dir <dir>] [--priora-dir <dir>] [--priora-commit <sha>]
-  engraphia eval score --predictions <path.jsonl> --run-label <label> [--questions <path>] [--repo-root <path>] [--model-id <id>] [--summary-json <path>] [--summary-md <path>] [--ontographia-dir <dir>] [--priora-dir <dir>] [--priora-commit <sha>]
+  engraphia eval run-integrated --out <predictions.jsonl> [--questions <path>] [--repo-root <path>] [--summary-json <path>] [--summary-md <path>] [--ontographia-dir <dir>] [--ontographia-commit <sha>] [--priora-dir <dir>] [--priora-commit <sha>]
+  engraphia eval score --predictions <path.jsonl> --run-label <label> [--questions <path>] [--repo-root <path>] [--model-id <id>] [--summary-json <path>] [--summary-md <path>] [--ontographia-dir <dir>] [--ontographia-commit <sha>] [--priora-dir <dir>] [--priora-commit <sha>]
 ";
 
 fn value_after(args: &[String], index: &mut usize, flag: &str) -> Result<String, String> {
@@ -127,6 +128,7 @@ fn run_integrated_cmd(args: &[String]) -> Result<i32, String> {
     let mut summary_json = None;
     let mut summary_md = None;
     let mut ontographia_dir = None;
+    let mut ontographia_commit = None;
     let mut priora_dir = None;
     let mut priora_commit = None;
 
@@ -153,6 +155,9 @@ fn run_integrated_cmd(args: &[String]) -> Result<i32, String> {
                     "--ontographia-dir",
                 )?))
             }
+            "--ontographia-commit" => {
+                ontographia_commit = Some(value_after(args, &mut i, "--ontographia-commit")?)
+            }
             "--priora-dir" => {
                 priora_dir = Some(PathBuf::from(value_after(args, &mut i, "--priora-dir")?))
             }
@@ -174,9 +179,10 @@ fn run_integrated_cmd(args: &[String]) -> Result<i32, String> {
     let predictions = run_integrated_eval(&repo_root, &suite)?;
     write_jsonl(&out, &predictions)?;
 
-    let commits = resolve_git_commits(
+    let commits = resolve_git_commits_with_overrides(
         &repo_root,
         ontographia_dir.as_deref(),
+        ontographia_commit.as_deref(),
         priora_dir.as_deref(),
         priora_commit.as_deref(),
     );
@@ -194,6 +200,7 @@ fn run_score_cmd(args: &[String]) -> Result<i32, String> {
     let mut summary_json = None;
     let mut summary_md = None;
     let mut ontographia_dir = None;
+    let mut ontographia_commit = None;
     let mut priora_dir = None;
     let mut priora_commit = None;
 
@@ -224,6 +231,9 @@ fn run_score_cmd(args: &[String]) -> Result<i32, String> {
                     "--ontographia-dir",
                 )?))
             }
+            "--ontographia-commit" => {
+                ontographia_commit = Some(value_after(args, &mut i, "--ontographia-commit")?)
+            }
             "--priora-dir" => {
                 priora_dir = Some(PathBuf::from(value_after(args, &mut i, "--priora-dir")?))
             }
@@ -245,9 +255,10 @@ fn run_score_cmd(args: &[String]) -> Result<i32, String> {
     let questions_path = questions.unwrap_or_else(|| repo_root.join(EVAL_QUESTIONS_PATH));
     let suite = load_eval_suite(&questions_path)?;
     let predictions = read_predictions_jsonl(&predictions_path)?;
-    let commits = resolve_git_commits(
+    let commits = resolve_git_commits_with_overrides(
         &repo_root,
         ontographia_dir.as_deref(),
+        ontographia_commit.as_deref(),
         priora_dir.as_deref(),
         priora_commit.as_deref(),
     );

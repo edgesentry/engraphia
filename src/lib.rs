@@ -44,8 +44,8 @@ pub use eval::{
 };
 pub use eval_runner::{
     export_baseline_raw_files_prompts, export_baseline_text2cypher_prompts, read_predictions_jsonl,
-    resolve_git_commits, run_integrated_eval, write_jsonl, ExportedPromptRecord,
-    BASELINE_RAW_FILES, BASELINE_TEXT2CYPHER,
+    resolve_git_commits, resolve_git_commits_with_overrides, run_integrated_eval, write_jsonl,
+    ExportedPromptRecord, BASELINE_RAW_FILES, BASELINE_TEXT2CYPHER,
 };
 pub use graph::{
     build_engineering_graph, build_engineering_graph_from_mapping,

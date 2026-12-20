@@ -2,6 +2,24 @@
 
 engraphia answers "which parts and analyses relate to this requirement?" across a STEP AP242 product structure, a ReqIF requirements file and one CalculiX analysis result, and keeps the source file and the identifier inside that file for every returned item.
 
+## Install
+
+From crates.io:
+
+```bash
+cargo install engraphia --locked
+```
+
+From GitHub Releases (prebuilt `linux-x86_64` and `macos-arm64` archives with `.sha256` sidecars):
+
+```bash
+# Example for v0.1.0 on linux-x86_64 (replace with macos-arm64 on Apple Silicon)
+curl -fsSLO https://github.com/edgesentry/engraphia/releases/download/v0.1.0/engraphia-0.1.0-linux-x86_64.tar.gz
+curl -fsSLO https://github.com/edgesentry/engraphia/releases/download/v0.1.0/engraphia-0.1.0-linux-x86_64.tar.gz.sha256
+sha256sum -c engraphia-0.1.0-linux-x86_64.tar.gz.sha256
+tar -xzf engraphia-0.1.0-linux-x86_64.tar.gz
+```
+
 ## Samples
 
 All sample files are under `samples/`. `samples/manifest.json` records, for every sample file, its `source` (`self-made` or `self-generated`), its `license` (Apache-2.0, the repository license) and its SHA-256. The generated CalculiX outputs also record the CalculiX version.

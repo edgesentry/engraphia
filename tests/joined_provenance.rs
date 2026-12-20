@@ -24,7 +24,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
-const REQUIRED_REVISION: &str = "f354418ae65a25d0e912591d5d41e70ed8c1bfb3";
+const REQUIRED_ONTOGRAPHIA_VERSION: &str = "0.2.0";
 const STEP_SHA256: &str = "adfc524fe6ad2d52f1f93502e35cfc5f9c747d93f82cfe145b02bf2164fe11ac";
 const REQIF_SHA256: &str = "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819";
 const INP_SHA256: &str = "cca70dc6b21b2f381ea718391a3bbc4bdfeebc3a1ea584599e15c250e8265bf0";
@@ -277,10 +277,16 @@ fn run_pipeline(requirement_id: &str, snapshot_id: &str, generated_at: Option<&s
 #[test]
 fn pinned_ontographia_emits_every_query_run_entity() {
     let lock = include_str!("../Cargo.lock");
-    let source = format!(
-        "source = \"git+https://github.com/edgesentry/ontographia?rev={REQUIRED_REVISION}#{REQUIRED_REVISION}\""
-    );
-    assert_eq!(lock.matches(&source).count(), 2);
+    for pkg in ["ontographia-core", "ontographia-adapters"] {
+        let needle = format!(
+            "name = \"{pkg}\"\nversion = \"{REQUIRED_ONTOGRAPHIA_VERSION}\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\""
+        );
+        assert_eq!(
+            lock.matches(&needle).count(),
+            1,
+            "missing crates.io lock entry for {pkg}"
+        );
+    }
 
     let fixture = run_pipeline("ENG-REQ-001", DEFAULT_SNAPSHOT_ID, None);
     let trace = &fixture.traces[0];
