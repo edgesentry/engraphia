@@ -1,0 +1,270 @@
+use engraphia::{
+    answer_requirement_question_with_intents_dir, build_engineering_graph, emit_answer_provenance,
+    engineering_ontology_path, load_engineering_ontology_from_path, load_graph_into_relate,
+    read_mapping, ProvenanceOptions, DEFAULT_SNAPSHOT_ID, ENGINEERING_ONTOLOGY_PATH,
+};
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+const USAGE: &str = "Usage: engraphia --samples-dir <path> --intents-dir <path> --requirement <id> [--ontology <path>] [--snapshot-id <id>] [--generated-at <iso8601>] [--prov-o] [--prov-out <path>] [--prov-only]
+
+Evaluate a requirement against the joined engineering samples.
+
+Options:
+  --samples-dir <path>    Directory containing mapping.json and sample inputs
+  --intents-dir <path>    Directory containing the three Intent JSON files
+  --requirement <id>      Requirement identifier to evaluate
+  --ontology <path>       LinkML ontology path (default: ontology/engineering.linkml.yaml)
+  --snapshot-id <id>      PROV-O snapshot identifier (default: engraphia-samples)
+  --generated-at <stamp>  Timestamp for prov:generatedAtTime
+  --prov-o                Append PROV-O Turtle after the answer JSON
+  --prov-out <path>       Write PROV-O Turtle to a file
+  --prov-only             Print only PROV-O Turtle
+  -h, --help              Print this help
+";
+
+#[derive(Debug)]
+struct CliArgs {
+    samples_dir: PathBuf,
+    intents_dir: PathBuf,
+    requirement: String,
+    ontology: Option<PathBuf>,
+    snapshot_id: String,
+    generated_at: Option<String>,
+    prov_o: bool,
+    prov_out: Option<PathBuf>,
+    prov_only: bool,
+}
+
+fn value_after(args: &[String], index: &mut usize, flag: &str) -> Result<String, String> {
+    *index += 1;
+    let value = args
+        .get(*index)
+        .ok_or_else(|| format!("{flag} requires a value"))?;
+    if value.starts_with("--") {
+        return Err(format!("{flag} requires a value"));
+    }
+    Ok(value.clone())
+}
+
+fn parse_args(args: &[String]) -> Result<Option<CliArgs>, String> {
+    let mut samples_dir = None;
+    let mut intents_dir = None;
+    let mut requirement = None;
+    let mut ontology = None;
+    let mut snapshot_id = DEFAULT_SNAPSHOT_ID.to_string();
+    let mut generated_at = None;
+    let mut prov_o = false;
+    let mut prov_out = None;
+    let mut prov_only = false;
+
+    let mut index = 0usize;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--samples-dir" => {
+                samples_dir = Some(PathBuf::from(value_after(
+                    args,
+                    &mut index,
+                    "--samples-dir",
+                )?))
+            }
+            "--intents-dir" => {
+                intents_dir = Some(PathBuf::from(value_after(
+                    args,
+                    &mut index,
+                    "--intents-dir",
+                )?))
+            }
+            "--requirement" => requirement = Some(value_after(args, &mut index, "--requirement")?),
+            "--ontology" => {
+                ontology = Some(PathBuf::from(value_after(args, &mut index, "--ontology")?))
+            }
+            "--snapshot-id" => snapshot_id = value_after(args, &mut index, "--snapshot-id")?,
+            "--generated-at" => {
+                generated_at = Some(value_after(args, &mut index, "--generated-at")?)
+            }
+            "--prov-o" => prov_o = true,
+            "--prov-out" => {
+                prov_out = Some(PathBuf::from(value_after(args, &mut index, "--prov-out")?))
+            }
+            "--prov-only" => prov_only = true,
+            "--help" | "-h" => return Ok(None),
+            unknown if unknown.starts_with('-') => return Err(format!("unknown option {unknown}")),
+            positional => return Err(format!("unexpected positional argument {positional}")),
+        }
+        index += 1;
+    }
+
+    let missing = [
+        ("--samples-dir", samples_dir.is_none()),
+        ("--intents-dir", intents_dir.is_none()),
+        ("--requirement", requirement.is_none()),
+    ]
+    .into_iter()
+    .filter_map(|(flag, missing)| missing.then_some(flag))
+    .collect::<Vec<_>>();
+    if !missing.is_empty() {
+        return Err(format!("missing required option {}", missing.join(", ")));
+    }
+    let requirement = requirement.expect("required option was checked");
+    if requirement.is_empty() {
+        return Err("--requirement must not be empty".to_string());
+    }
+    if snapshot_id.is_empty() {
+        return Err("--snapshot-id must not be empty".to_string());
+    }
+
+    Ok(Some(CliArgs {
+        samples_dir: samples_dir.expect("required option was checked"),
+        intents_dir: intents_dir.expect("required option was checked"),
+        requirement,
+        ontology,
+        snapshot_id,
+        generated_at,
+        prov_o,
+        prov_out,
+        prov_only,
+    }))
+}
+
+fn canonical_directory(path: &Path, flag: &str) -> Result<PathBuf, String> {
+    if !path.is_dir() {
+        return Err(format!(
+            "{flag} directory {} does not exist",
+            path.display()
+        ));
+    }
+    fs::canonicalize(path).map_err(|error| {
+        format!(
+            "cannot resolve {flag} directory {}: {error}",
+            path.display()
+        )
+    })
+}
+
+fn mapping_data_paths(mapping: &engraphia::Mapping) -> Vec<&str> {
+    let mut paths = BTreeSet::new();
+    paths.insert(mapping.files.step.as_str());
+    paths.insert(mapping.files.reqif.as_str());
+    paths.insert(mapping.files.calculix_input.as_str());
+    paths.insert(mapping.files.calculix_result_dat.as_str());
+    paths.insert(mapping.files.calculix_result_frd.as_str());
+    for analysis in &mapping.analyses {
+        paths.insert(analysis.input_file.as_str());
+        paths.insert(analysis.metric_source_file.as_str());
+        for result_file in &analysis.result_files {
+            paths.insert(result_file.as_str());
+        }
+    }
+    paths.into_iter().collect()
+}
+
+fn existing_count(base_dir: &Path, relative_paths: &[&str]) -> usize {
+    relative_paths
+        .iter()
+        .filter(|relative_path| base_dir.join(relative_path).is_file())
+        .count()
+}
+
+fn resolve_mapping_location(samples_dir: &Path) -> Result<(PathBuf, String), String> {
+    let mapping_file = samples_dir.join("mapping.json");
+    if !mapping_file.is_file() {
+        return Err(format!(
+            "samples directory {} does not contain mapping.json",
+            samples_dir.display()
+        ));
+    }
+    let mapping = read_mapping(&mapping_file)?;
+    let relative_paths = mapping_data_paths(&mapping);
+    let inside_count = existing_count(samples_dir, &relative_paths);
+    let parent = samples_dir.parent().unwrap_or_else(|| Path::new("/"));
+    let parent_count = existing_count(parent, &relative_paths);
+    if parent_count == 0 && inside_count == 0 {
+        return Err(format!(
+            "cannot locate sample files referenced by {}",
+            mapping_file.display()
+        ));
+    }
+    let base_dir = if parent_count > inside_count {
+        parent.to_path_buf()
+    } else {
+        samples_dir.to_path_buf()
+    };
+    let mapping_path = mapping_file
+        .strip_prefix(&base_dir)
+        .map_err(|error| format!("cannot resolve mapping.json below the sample base: {error}"))?
+        .to_str()
+        .ok_or_else(|| "mapping.json path is not valid UTF-8".to_string())?
+        .to_string();
+    Ok((base_dir, mapping_path))
+}
+
+fn default_ontology_path() -> PathBuf {
+    let cwd_relative = PathBuf::from(ENGINEERING_ONTOLOGY_PATH);
+    if cwd_relative.is_file() {
+        cwd_relative
+    } else {
+        engineering_ontology_path()
+    }
+}
+
+fn execute(args: CliArgs) -> Result<(), String> {
+    let samples_dir = canonical_directory(&args.samples_dir, "--samples-dir")?;
+    let intents_dir = canonical_directory(&args.intents_dir, "--intents-dir")?;
+    let ontology_path = args.ontology.unwrap_or_else(default_ontology_path);
+    let ontology = load_engineering_ontology_from_path(&ontology_path)?;
+    let (base_dir, mapping_path) = resolve_mapping_location(&samples_dir)?;
+    let graph = build_engineering_graph(&base_dir, &mapping_path)?;
+    let database = load_graph_into_relate(&graph, &ontology)?;
+    let answer = answer_requirement_question_with_intents_dir(
+        &database,
+        &ontology,
+        &intents_dir,
+        &args.requirement,
+    )?;
+
+    let mut answer_json = serde_json::to_string_pretty(&answer)
+        .map_err(|error| format!("cannot serialize requirement answer: {error}"))?;
+    answer_json.push('\n');
+
+    let provenance_needed = args.prov_o || args.prov_out.is_some() || args.prov_only;
+    let provenance = provenance_needed.then(|| {
+        emit_answer_provenance(
+            &answer,
+            &ProvenanceOptions {
+                snapshot_id: &args.snapshot_id,
+                generated_at: args.generated_at.as_deref(),
+            },
+        )
+    });
+    if let (Some(path), Some(turtle)) = (&args.prov_out, &provenance) {
+        fs::write(path, turtle)
+            .map_err(|error| format!("cannot write PROV-O Turtle {}: {error}", path.display()))?;
+    }
+
+    if args.prov_only {
+        print!("{}", provenance.expect("prov-only requests provenance"));
+    } else if args.prov_o && args.prov_out.is_none() {
+        print!(
+            "{answer_json}\n# --- PROV-O ---\n{}",
+            provenance.expect("--prov-o requests provenance")
+        );
+    } else {
+        print!("{answer_json}");
+    }
+    Ok(())
+}
+
+pub fn run(args: &[String]) -> Result<i32, String> {
+    match parse_args(args)? {
+        None => {
+            print!("{USAGE}");
+            Ok(0)
+        }
+        Some(args) => {
+            execute(args)?;
+            Ok(0)
+        }
+    }
+}

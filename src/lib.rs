@@ -11,6 +11,7 @@ mod ontology;
 mod parse_calculix;
 mod parse_reqif;
 mod parse_step;
+mod prov;
 mod records;
 mod relate_store;
 mod reqif;
@@ -29,11 +30,11 @@ pub use graph_types::{
     GraphScalar, MappedGraph, UnlinkedReport,
 };
 pub use intent_query::{
-    answer_requirement_question, bind_requirement_id, compile_analyses_verifying_requirement,
-    compile_intent_file, compile_intent_file_with_ontology, compile_intent_json_with_ontology,
-    compile_parts_for_requirement, compile_requirement_by_id, CompiledIntentQuery,
-    ANALYSES_VERIFYING_REQUIREMENT_INTENT_PATH, PARTS_FOR_REQUIREMENT_INTENT_PATH,
-    REQUIREMENT_BY_ID_INTENT_PATH, REQUIREMENT_ID_PLACEHOLDER,
+    answer_requirement_question, answer_requirement_question_with_intents_dir, bind_requirement_id,
+    compile_analyses_verifying_requirement, compile_intent_file, compile_intent_file_with_ontology,
+    compile_intent_json_with_ontology, compile_parts_for_requirement, compile_requirement_by_id,
+    CompiledIntentQuery, ANALYSES_VERIFYING_REQUIREMENT_INTENT_PATH,
+    PARTS_FOR_REQUIREMENT_INTENT_PATH, REQUIREMENT_BY_ID_INTENT_PATH, REQUIREMENT_ID_PLACEHOLDER,
 };
 pub use io::{read_json_value, read_manifest, read_mapping, sha256_file, sha256_hex_bytes};
 pub use manifest::{
@@ -54,6 +55,11 @@ pub use ontology::{
 pub use parse_calculix::parse_calculix_analysis;
 pub use parse_reqif::parse_reqif_records;
 pub use parse_step::parse_step_records;
+pub use prov::{
+    emit_answer_provenance, engraphia_tool_iri, evaluation_activity_iri, node_entity_iri,
+    snapshot_iri, source_file_entity_iri, verdict_entity_iri, ProvenanceOptions,
+    DEFAULT_SNAPSHOT_ID, ENGRAPHIA_PROV_BASE_IRI, ENGRAPHIA_TOOL_BASE_IRI,
+};
 pub use records::{
     CalculixAnalysisRecord, CalculixBoundaryCondition, RequirementRecord, SourceFileProvenance,
     StepAssemblyPartLink, StepAssemblyRecord, StepPartAttributeRecord, StepPartAttributeValue,

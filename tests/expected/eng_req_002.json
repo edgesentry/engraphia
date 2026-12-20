@@ -1,0 +1,36 @@
+{
+  "requirement": {
+    "id": "ENG-REQ-002",
+    "max_displacement_mm": 0.1,
+    "source": {
+      "source_file": "samples/reqif/bracket_requirements.reqif",
+      "source_identifier": "ENG-REQ-002",
+      "source_sha256": "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819"
+    }
+  },
+  "parts": [
+    {
+      "part_id": "ENG-PLATE",
+      "requirement_max_displacement_mm": 0.1,
+      "source": {
+        "source_file": "samples/step/bracket_assembly.step",
+        "source_identifier": "#20",
+        "source_sha256": "adfc524fe6ad2d52f1f93502e35cfc5f9c747d93f82cfe145b02bf2164fe11ac"
+      }
+    }
+  ],
+  "analyses": [
+    {
+      "analysis_id": "ENG-CCX-PLATE-STATIC-001",
+      "maximum_displacement_mm": 0.14057238068413694,
+      "requirement_max_displacement_mm": 0.1,
+      "source": {
+        "source_file": "samples/calculix/plate.inp",
+        "source_identifier": "ENG-CCX-PLATE-STATIC-001",
+        "source_sha256": "cca70dc6b21b2f381ea718391a3bbc4bdfeebc3a1ea584599e15c250e8265bf0"
+      },
+      "verdict": "fail"
+    }
+  ],
+  "overall_verdict": "fail"
+}

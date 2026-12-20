@@ -1,0 +1,78 @@
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix priora: <https://edgesentry.io/priora/ontology/lineage#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sc: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix otg: <https://edgesentry.io/ontographia/ontology/provenance#> .
+@prefix engraphia: <https://edgesentry.io/engraphia/ontology/provenance#> .
+
+<https://edgesentry.io/engraphia/provenance/snapshots/engraphia-samples/requirements/ENG-REQ-002#evaluation> a prov:Activity ;
+    prov:used <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/nodes/ENG-CCX-PLATE-STATIC-001>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/nodes/ENG-PLATE>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/nodes/ENG-REQ-002>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples> ;
+    prov:wasAssociatedWith <https://edgesentry.io/engraphia/tools/engraphia/0.1.0> .
+
+<https://edgesentry.io/engraphia/provenance/snapshots/engraphia-samples/requirements/ENG-REQ-002#verdict> a prov:Entity ;
+    dcterms:identifier "ENG-REQ-002:verdict" ;
+    engraphia:verdict "fail" ;
+    prov:wasDerivedFrom <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/nodes/ENG-CCX-PLATE-STATIC-001>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/nodes/ENG-REQ-002> ;
+    prov:wasGeneratedBy <https://edgesentry.io/engraphia/provenance/snapshots/engraphia-samples/requirements/ENG-REQ-002#evaluation> .
+
+<https://edgesentry.io/engraphia/tools/engraphia/0.1.0> a prov:SoftwareAgent ;
+    dcterms:identifier "engraphia" ;
+    rdfs:label "engraphia 0.1.0" ;
+    sc:softwareVersion "0.1.0" .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples> a prov:Entity ;
+    dcterms:identifier "engraphia-samples" .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/files/samples%2Fcalculix%2Fplate.inp> a prov:Entity ;
+    dcterms:identifier "samples/calculix/plate.inp" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples> ;
+    engraphia:filePath "samples/calculix/plate.inp" ;
+    engraphia:sha256 "cca70dc6b21b2f381ea718391a3bbc4bdfeebc3a1ea584599e15c250e8265bf0" .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/files/samples%2Freqif%2Fbracket_requirements.reqif> a prov:Entity ;
+    dcterms:identifier "samples/reqif/bracket_requirements.reqif" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples> ;
+    engraphia:filePath "samples/reqif/bracket_requirements.reqif" ;
+    engraphia:sha256 "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819" .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/files/samples%2Fstep%2Fbracket_assembly.step> a prov:Entity ;
+    dcterms:identifier "samples/step/bracket_assembly.step" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples> ;
+    engraphia:filePath "samples/step/bracket_assembly.step" ;
+    engraphia:sha256 "adfc524fe6ad2d52f1f93502e35cfc5f9c747d93f82cfe145b02bf2164fe11ac" .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/nodes/ENG-CCX-PLATE-STATIC-001> a prov:Entity ;
+    dcterms:identifier "ENG-CCX-PLATE-STATIC-001" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples> ;
+    engraphia:itemKind "analysis" ;
+    engraphia:sourceFile "samples/calculix/plate.inp" ;
+    engraphia:sourceIdentifier "ENG-CCX-PLATE-STATIC-001" ;
+    engraphia:sourceSha256 "cca70dc6b21b2f381ea718391a3bbc4bdfeebc3a1ea584599e15c250e8265bf0" ;
+    otg:snapshotId "engraphia-samples" ;
+    prov:wasDerivedFrom <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/files/samples%2Fcalculix%2Fplate.inp> .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/nodes/ENG-PLATE> a prov:Entity ;
+    dcterms:identifier "ENG-PLATE" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples> ;
+    engraphia:itemKind "part" ;
+    engraphia:sourceFile "samples/step/bracket_assembly.step" ;
+    engraphia:sourceIdentifier "#20" ;
+    engraphia:sourceSha256 "adfc524fe6ad2d52f1f93502e35cfc5f9c747d93f82cfe145b02bf2164fe11ac" ;
+    otg:snapshotId "engraphia-samples" ;
+    prov:wasDerivedFrom <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/files/samples%2Fstep%2Fbracket_assembly.step> .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/nodes/ENG-REQ-002> a prov:Entity ;
+    dcterms:identifier "ENG-REQ-002" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples> ;
+    engraphia:itemKind "requirement" ;
+    engraphia:sourceFile "samples/reqif/bracket_requirements.reqif" ;
+    engraphia:sourceIdentifier "ENG-REQ-002" ;
+    engraphia:sourceSha256 "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819" ;
+    otg:snapshotId "engraphia-samples" ;
+    prov:wasDerivedFrom <https://edgesentry.io/priora/ontology/lineage/snapshots/engraphia-samples/files/samples%2Freqif%2Fbracket_requirements.reqif> .
