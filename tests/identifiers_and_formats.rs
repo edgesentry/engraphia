@@ -120,3 +120,64 @@ fn analyzed_part_must_be_a_mapped_part() {
     let error = common::check_error(validate_mapping_identifiers(&mapping, &root));
     assert!(error.contains("ENG-NOT-A-PART"));
 }
+
+#[test]
+fn part_definition_linked_to_another_product_is_rejected() {
+    let root = common::root();
+    let mut mapping = common::mapping_value();
+    // #32 is the PRODUCT_DEFINITION of ENG-RIB, not of ENG-PLATE.
+    mapping["parts"][0]["step_product_definition_entity"] = json!("#32");
+    let error = common::check_error(validate_mapping_identifiers(&mapping, &root));
+    assert!(error.contains("PRODUCT_DEFINITION_FORMATION"), "{error}");
+}
+
+#[test]
+fn assembly_usage_pointing_to_another_part_is_rejected() {
+    let root = common::root();
+    let mut mapping = common::mapping_value();
+    // #41 relates the assembly to the rib definition #32, not to the plate.
+    mapping["parts"][0]["step_assembly_usage_entity"] = json!("#41");
+    let error = common::check_error(validate_mapping_identifiers(&mapping, &root));
+    assert!(
+        error.contains("does not link assembly definition"),
+        "{error}"
+    );
+}
+
+#[test]
+fn part_product_entity_of_wrong_kind_is_rejected() {
+    let root = common::root();
+    let mut mapping = common::mapping_value();
+    // #21 is a PRODUCT_DEFINITION_FORMATION, not a PRODUCT.
+    mapping["parts"][0]["step_product_entity"] = json!("#21");
+    let error = common::check_error(validate_mapping_identifiers(&mapping, &root));
+    assert!(error.contains("is not a PRODUCT entity"), "{error}");
+}
+
+#[test]
+fn analysis_input_file_without_case_id_is_rejected() {
+    let root = common::root();
+    let mut mapping = common::mapping_value();
+    mapping["analyses"][0]["input_file"] = json!("samples/reqif/bracket_requirements.reqif");
+    let error = common::check_error(validate_mapping_identifiers(&mapping, &root));
+    assert!(error.contains("input file"), "{error}");
+}
+
+#[test]
+fn analysis_result_files_without_case_id_are_rejected() {
+    let root = common::root();
+    let mut mapping = common::mapping_value();
+    // The .dat file does not carry the analysis case id; only the .frd does.
+    mapping["analyses"][0]["result_files"] = json!(["samples/calculix/plate.dat"]);
+    let error = common::check_error(validate_mapping_identifiers(&mapping, &root));
+    assert!(error.contains("no result file"), "{error}");
+}
+
+#[test]
+fn analysis_missing_result_file_is_rejected() {
+    let root = common::root();
+    let mut mapping = common::mapping_value();
+    mapping["analyses"][0]["result_files"] = json!(["samples/calculix/not_present.frd"]);
+    let error = common::check_error(validate_mapping_identifiers(&mapping, &root));
+    assert!(error.contains("not_present.frd"), "{error}");
+}

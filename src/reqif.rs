@@ -2,12 +2,25 @@ use crate::common::finish;
 use crate::model::{ReqIfRealValue, ReqIfSpecObject, ReqIfStringValue};
 use std::collections::BTreeMap;
 
+/// Read attribute NAME from an opening tag. The name must start after ASCII
+/// whitespace, so FOO-IDENTIFIER does not match a lookup for IDENTIFIER.
 fn xml_attribute(tag: &str, name: &str) -> Option<String> {
     let needle = format!("{name}=\"");
-    let start = tag.find(&needle)? + needle.len();
-    let remainder = &tag[start..];
-    let end = remainder.find('"')?;
-    Some(remainder[..end].to_string())
+    let mut offset = 0;
+    while let Some(relative) = tag[offset..].find(&needle) {
+        let start = offset + relative;
+        let preceded_by_space = tag[..start]
+            .chars()
+            .next_back()
+            .is_some_and(|c| c.is_ascii_whitespace());
+        if preceded_by_space {
+            let remainder = &tag[start + needle.len()..];
+            let end = remainder.find('"')?;
+            return Some(remainder[..end].to_string());
+        }
+        offset = start + needle.len();
+    }
+    None
 }
 
 fn xml_element_text(text: &str, tag_name: &str) -> Option<String> {
@@ -149,4 +162,22 @@ pub fn validate_reqif_document(xml: &str) -> Result<(), String> {
         ));
     }
     finish(errors)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::xml_attribute;
+
+    #[test]
+    fn attribute_lookup_requires_whitespace_before_name() {
+        let tag =
+            "<SPEC-OBJECT FOO-IDENTIFIER=\"WRONG\" IDENTIFIER=\"ENG-REQ-001\" LONG-NAME=\"x\"";
+        assert_eq!(
+            xml_attribute(tag, "IDENTIFIER").as_deref(),
+            Some("ENG-REQ-001")
+        );
+        assert_eq!(xml_attribute(tag, "LONG-NAME").as_deref(), Some("x"));
+        let only_suffixed = "<SPEC-OBJECT FOO-IDENTIFIER=\"WRONG\">";
+        assert_eq!(xml_attribute(only_suffixed, "IDENTIFIER"), None);
+    }
 }

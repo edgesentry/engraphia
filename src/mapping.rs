@@ -1,5 +1,7 @@
 use crate::common::{finish, nonempty_string, numeric_equal, parse_mapping_value, read_named_file};
+use crate::model::StepEntity;
 use crate::reqif::parse_reqif_spec_objects;
+use crate::step::parse_step_entities;
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -13,8 +15,6 @@ pub fn validate_mapping_identifiers(mapping_value: &Value, base_dir: &Path) -> R
     let mapping = parse_mapping_value(mapping_value)?;
     let step_text = read_named_file(base_dir, &mapping.files.step)?;
     let reqif_text = read_named_file(base_dir, &mapping.files.reqif)?;
-    let input_text = read_named_file(base_dir, &mapping.files.calculix_input)?;
-    let frd_text = read_named_file(base_dir, &mapping.files.calculix_result_frd)?;
     let reqif_objects = parse_reqif_spec_objects(&reqif_text);
     let mut errors = Vec::new();
     let mut products: Vec<(&str, &str, &str, Option<&str>)> = vec![(
@@ -98,16 +98,44 @@ pub fn validate_mapping_identifiers(mapping_value: &Value, base_dir: &Path) -> R
         .iter()
         .map(|part| part.step_product_id.as_str())
         .collect();
+    let entities = parse_step_entities(&step_text);
+    for part in &mapping.parts {
+        check_part_chain(
+            &entities,
+            part,
+            &mapping.assembly.step_product_definition_entity,
+            &mut errors,
+        );
+    }
     for analysis in &mapping.analyses {
-        if !input_text.contains(&analysis.analysis_case_id) {
+        match read_named_file(base_dir, &analysis.input_file) {
+            Ok(text) if text.contains(&analysis.analysis_case_id) => {}
+            Ok(_) => errors.push(format!(
+                "analysis {} input file {} does not contain the analysis case id",
+                analysis.analysis_case_id, analysis.input_file
+            )),
+            Err(error) => errors.push(error),
+        }
+        if analysis.result_files.is_empty() {
             errors.push(format!(
-                "CalculiX input does not contain analysis case id {}",
+                "analysis {} names no result files",
                 analysis.analysis_case_id
             ));
         }
-        if !frd_text.contains(&analysis.analysis_case_id) {
+        let mut found_in_result = false;
+        for result_file in &analysis.result_files {
+            match read_named_file(base_dir, result_file) {
+                Ok(text) => {
+                    if text.contains(&analysis.analysis_case_id) {
+                        found_in_result = true;
+                    }
+                }
+                Err(error) => errors.push(error),
+            }
+        }
+        if !analysis.result_files.is_empty() && !found_in_result {
             errors.push(format!(
-                "CalculiX .frd does not contain analysis case id {}",
+                "no result file of analysis {} contains the analysis case id",
                 analysis.analysis_case_id
             ));
         }
@@ -186,4 +214,78 @@ pub fn validate_mapping_links(mapping_value: &Value) -> Result<(), String> {
         }
     }
     finish(errors)
+}
+
+fn arg(entity: &StepEntity, index: usize) -> &str {
+    entity
+        .arguments
+        .get(index)
+        .map(|value| value.trim())
+        .unwrap_or("")
+}
+
+/// Check PRODUCT -> PRODUCT_DEFINITION_FORMATION -> PRODUCT_DEFINITION ->
+/// NEXT_ASSEMBLY_USAGE_OCCURRENCE for one mapped part, where the usage
+/// occurrence relates the part definition to the assembly definition.
+fn check_part_chain(
+    entities: &[StepEntity],
+    part: &crate::model::PartMapping,
+    assembly_definition: &str,
+    errors: &mut Vec<String>,
+) {
+    let find = |name: &str, kind: &str| {
+        entities
+            .iter()
+            .find(|entity| entity.instance_name == name && entity.kind == kind)
+    };
+    let label = &part.step_product_id;
+    let Some(product) = find(&part.step_product_entity, "PRODUCT") else {
+        errors.push(format!(
+            "part {label}: {} is not a PRODUCT entity",
+            part.step_product_entity
+        ));
+        return;
+    };
+    if arg(product, 0).trim_matches('\'') != label.as_str() {
+        errors.push(format!(
+            "part {label}: PRODUCT {} has a different id",
+            part.step_product_entity
+        ));
+    }
+    let Some(definition) = find(&part.step_product_definition_entity, "PRODUCT_DEFINITION") else {
+        errors.push(format!(
+            "part {label}: {} is not a PRODUCT_DEFINITION entity",
+            part.step_product_definition_entity
+        ));
+        return;
+    };
+    let formation_name = arg(definition, 2);
+    let formation_links_product = entities.iter().any(|entity| {
+        entity.instance_name == formation_name
+            && entity.kind == "PRODUCT_DEFINITION_FORMATION"
+            && arg(entity, 2) == part.step_product_entity
+    });
+    if !formation_links_product {
+        errors.push(format!(
+            "part {label}: {} is not linked through a PRODUCT_DEFINITION_FORMATION to {}",
+            part.step_product_definition_entity, part.step_product_entity
+        ));
+    }
+    let Some(usage) = find(
+        &part.step_assembly_usage_entity,
+        "NEXT_ASSEMBLY_USAGE_OCCURRENCE",
+    ) else {
+        errors.push(format!(
+            "part {label}: {} is not a NEXT_ASSEMBLY_USAGE_OCCURRENCE entity",
+            part.step_assembly_usage_entity
+        ));
+        return;
+    };
+    if arg(usage, 3) != assembly_definition || arg(usage, 4) != part.step_product_definition_entity
+    {
+        errors.push(format!(
+            "part {label}: {} does not link assembly definition {assembly_definition} to {}",
+            part.step_assembly_usage_entity, part.step_product_definition_entity
+        ));
+    }
 }

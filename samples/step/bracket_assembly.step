@@ -10,6 +10,7 @@ DATA;
 #2=APPLICATION_PROTOCOL_DEFINITION('international standard','ap242_managed_model_based_3d_engineering',2014,#1);
 #3=PRODUCT_CONTEXT('',#1,'mechanical');
 #4=PRODUCT_DEFINITION_CONTEXT('part definition',#1,'design');
+#5=REPRESENTATION_CONTEXT('part attributes','property values of parts');
 
 /* Parent assembly: ENG-BRACKET-ASSY */
 #10=PRODUCT('ENG-BRACKET-ASSY','Bracket assembly','Self-made parent assembly of plate and rib',(#3));
@@ -33,19 +34,19 @@ DATA;
 /* Part attributes: material */
 #50=PROPERTY_DEFINITION('material','material of the plate',#22);
 #51=DESCRIPTIVE_REPRESENTATION_ITEM('material','steel');
-#52=REPRESENTATION('material',(#51),#2);
+#52=REPRESENTATION('material',(#51),#5);
 #53=PROPERTY_DEFINITION_REPRESENTATION(#50,#52);
 #54=PROPERTY_DEFINITION('material','material of the rib',#32);
 #55=DESCRIPTIVE_REPRESENTATION_ITEM('material','steel');
-#56=REPRESENTATION('material',(#55),#2);
+#56=REPRESENTATION('material',(#55),#5);
 #57=PROPERTY_DEFINITION_REPRESENTATION(#54,#56);
 
 /* Part attributes: plate dimensions in mm */
 #60=PROPERTY_DEFINITION('dimensions','nominal dimensions of the plate in mm',#22);
-#61=LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(100.),#70);
-#62=LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(10.),#70);
-#63=LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(5.),#70);
-#64=REPRESENTATION('dimensions',(#61,#62,#63),#2);
+#61=(LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(100.),#70)MEASURE_REPRESENTATION_ITEM()REPRESENTATION_ITEM('length'));
+#62=(LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(10.),#70)MEASURE_REPRESENTATION_ITEM()REPRESENTATION_ITEM('width'));
+#63=(LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(5.),#70)MEASURE_REPRESENTATION_ITEM()REPRESENTATION_ITEM('thickness'));
+#64=REPRESENTATION('dimensions',(#61,#62,#63),#5);
 #65=PROPERTY_DEFINITION_REPRESENTATION(#60,#64);
 #70=(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.));
 ENDSEC;

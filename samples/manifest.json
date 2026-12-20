@@ -8,14 +8,14 @@
       "format": "STEP AP242 (ISO 10303-21)",
       "source": "self-made",
       "license": "Apache-2.0",
-      "sha256": "edbd12ac492657618c92bf0500df106c7c43a22575e3e4cc1bded4f3d076e1b1"
+      "sha256": "adfc524fe6ad2d52f1f93502e35cfc5f9c747d93f82cfe145b02bf2164fe11ac"
     },
     {
       "path": "samples/reqif/bracket_requirements.reqif",
       "format": "ReqIF 1.0",
       "source": "self-made",
       "license": "Apache-2.0",
-      "sha256": "03b5bf6feeb6479ae3aafce136821f68750050d12abab8c109585ac4231f7106"
+      "sha256": "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819"
     },
     {
       "path": "samples/calculix/plate.inp",
