@@ -1,0 +1,668 @@
+{
+  "suite_id": "engraphia-design-review-v1",
+  "description": "Hand-authored 20-question ground-truth design-review benchmark spanning the synthetic multi-domain sample (samples/) and the public NIST CTC-01 PMI definition dataset (samples/public/nist_ctc_01/).",
+  "questions": [
+    {
+      "id": "EVAL-01",
+      "category": "straightforward_pass_fail",
+      "dataset": "samples",
+      "question": "Does requirement ENG-REQ-001 (maximum tip displacement <= 0.20 mm) pass under the linked CalculiX static analysis, and which part, analysis, and Priora nodes are joined?",
+      "query_spec": {
+        "kind": "requirement_review",
+        "requirement_id": "ENG-REQ-001"
+      },
+      "expected_verdict": "Pass",
+      "expected_linked_ids": [
+        "ENG-CCX-PLATE-STATIC-001",
+        "ENG-PLATE",
+        "ENG-REQ-001",
+        "SO-101",
+        "robotstudio_so101"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/calculix/plate.inp",
+          "source_identifier": "ENG-CCX-PLATE-STATIC-001",
+          "source_sha256": "cca70dc6b21b2f381ea718391a3bbc4bdfeebc3a1ea584599e15c250e8265bf0"
+        },
+        {
+          "source_file": "samples/priora/attribution.json",
+          "source_identifier": "SO-101",
+          "source_sha256": "05fe534647c810786417e146f0357380548fce54783c01982dfe3edd3c4e3c88"
+        },
+        {
+          "source_file": "samples/priora/attribution.json",
+          "source_identifier": "robotstudio_so101",
+          "source_sha256": "05fe534647c810786417e146f0357380548fce54783c01982dfe3edd3c4e3c88"
+        },
+        {
+          "source_file": "samples/reqif/bracket_requirements.reqif",
+          "source_identifier": "ENG-REQ-001",
+          "source_sha256": "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819"
+        },
+        {
+          "source_file": "samples/step/bracket_assembly.step",
+          "source_identifier": "#20",
+          "source_sha256": "adfc524fe6ad2d52f1f93502e35cfc5f9c747d93f82cfe145b02bf2164fe11ac"
+        }
+      ],
+      "expected_priora_refs": [
+        {
+          "snapshot_id": "large-20261218",
+          "node_id": "SO-101"
+        },
+        {
+          "snapshot_id": "large-20261218",
+          "node_id": "robotstudio_so101"
+        }
+      ],
+      "notes": "Plate maximum displacement magnitude 0.14057238068413694 mm <= 0.20 mm."
+    },
+    {
+      "id": "EVAL-02",
+      "category": "straightforward_pass_fail",
+      "dataset": "samples",
+      "question": "Does requirement ENG-REQ-002 (maximum tip displacement <= 0.10 mm) pass under the linked CalculiX static analysis, and which part, analysis, and Priora nodes are joined?",
+      "query_spec": {
+        "kind": "requirement_review",
+        "requirement_id": "ENG-REQ-002"
+      },
+      "expected_verdict": "Fail",
+      "expected_linked_ids": [
+        "ENG-CCX-PLATE-STATIC-001",
+        "ENG-PLATE",
+        "ENG-REQ-002",
+        "SO-101",
+        "robotstudio_so101"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/calculix/plate.inp",
+          "source_identifier": "ENG-CCX-PLATE-STATIC-001",
+          "source_sha256": "cca70dc6b21b2f381ea718391a3bbc4bdfeebc3a1ea584599e15c250e8265bf0"
+        },
+        {
+          "source_file": "samples/priora/attribution.json",
+          "source_identifier": "SO-101",
+          "source_sha256": "05fe534647c810786417e146f0357380548fce54783c01982dfe3edd3c4e3c88"
+        },
+        {
+          "source_file": "samples/priora/attribution.json",
+          "source_identifier": "robotstudio_so101",
+          "source_sha256": "05fe534647c810786417e146f0357380548fce54783c01982dfe3edd3c4e3c88"
+        },
+        {
+          "source_file": "samples/reqif/bracket_requirements.reqif",
+          "source_identifier": "ENG-REQ-002",
+          "source_sha256": "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819"
+        },
+        {
+          "source_file": "samples/step/bracket_assembly.step",
+          "source_identifier": "#20",
+          "source_sha256": "adfc524fe6ad2d52f1f93502e35cfc5f9c747d93f82cfe145b02bf2164fe11ac"
+        }
+      ],
+      "expected_priora_refs": [
+        {
+          "snapshot_id": "large-20261218",
+          "node_id": "SO-101"
+        },
+        {
+          "snapshot_id": "large-20261218",
+          "node_id": "robotstudio_so101"
+        }
+      ],
+      "notes": "Plate maximum displacement magnitude 0.14057238068413694 mm > 0.10 mm."
+    },
+    {
+      "id": "EVAL-03",
+      "category": "ucum_unit_conversion",
+      "dataset": "samples",
+      "question": "If the ENG-PLATE measured displacement is reported as 140.5 um, does it satisfy ENG-REQ-001's 0.20 mm maximum threshold after UCUM unit conversion?",
+      "query_spec": {
+        "kind": "unit_threshold_check",
+        "requirement_id": "ENG-REQ-001",
+        "measured_value": 140.5,
+        "measured_unit": "um",
+        "threshold_operator": "le",
+        "threshold_value": 0.2,
+        "threshold_unit": "mm",
+        "threshold_min": null,
+        "threshold_max": null
+      },
+      "expected_verdict": "Pass",
+      "expected_linked_ids": [
+        "ENG-REQ-001"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/reqif/bracket_requirements.reqif",
+          "source_identifier": "ENG-REQ-001",
+          "source_sha256": "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819"
+        }
+      ],
+      "expected_priora_refs": [],
+      "notes": "140.5 um converts to 0.1405 mm <= 0.2 mm."
+    },
+    {
+      "id": "EVAL-04",
+      "category": "ucum_unit_conversion",
+      "dataset": "samples",
+      "question": "If the ENG-PLATE maximum displacement is expressed as 0.00014057238068413694 m, does it satisfy ENG-REQ-002's 0.10 mm maximum threshold after UCUM conversion?",
+      "query_spec": {
+        "kind": "unit_threshold_check",
+        "requirement_id": "ENG-REQ-002",
+        "measured_value": 0.00014057238068413694,
+        "measured_unit": "m",
+        "threshold_operator": "le",
+        "threshold_value": 0.1,
+        "threshold_unit": "mm",
+        "threshold_min": null,
+        "threshold_max": null
+      },
+      "expected_verdict": "Fail",
+      "expected_linked_ids": [
+        "ENG-REQ-002"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/reqif/bracket_requirements.reqif",
+          "source_identifier": "ENG-REQ-002",
+          "source_sha256": "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819"
+        }
+      ],
+      "expected_priora_refs": [],
+      "notes": "0.00014057238068413694 m converts to 0.14057238068413694 mm > 0.10 mm."
+    },
+    {
+      "id": "EVAL-05",
+      "category": "ucum_unit_conversion",
+      "dataset": "samples",
+      "question": "Does a measured angle of 0.5 rad satisfy a maximum angular limit of 30 deg after UCUM rad-to-deg conversion?",
+      "query_spec": {
+        "kind": "unit_threshold_check",
+        "requirement_id": null,
+        "measured_value": 0.5,
+        "measured_unit": "rad",
+        "threshold_operator": "le",
+        "threshold_value": 30.0,
+        "threshold_unit": "deg",
+        "threshold_min": null,
+        "threshold_max": null
+      },
+      "expected_verdict": "Pass",
+      "expected_linked_ids": [],
+      "expected_provenance": [],
+      "expected_priora_refs": [],
+      "notes": "0.5 rad is ~28.6479 deg <= 30 deg."
+    },
+    {
+      "id": "EVAL-06",
+      "category": "ucum_unit_conversion",
+      "dataset": "samples",
+      "question": "Can the CalculiX ENG-CCX-PLATE-STATIC-001 displacement (0.14057238068413694 mm) be evaluated directly against a 100 MPa stress threshold?",
+      "query_spec": {
+        "kind": "unit_threshold_check",
+        "requirement_id": "ENG-CCX-PLATE-STATIC-001",
+        "measured_value": 0.14057238068413694,
+        "measured_unit": "mm",
+        "threshold_operator": "le",
+        "threshold_value": 100.0,
+        "threshold_unit": "MPa",
+        "threshold_min": null,
+        "threshold_max": null
+      },
+      "expected_verdict": "NotEvaluated",
+      "expected_linked_ids": [
+        "ENG-CCX-PLATE-STATIC-001"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/calculix/plate.inp",
+          "source_identifier": "ENG-CCX-PLATE-STATIC-001",
+          "source_sha256": "cca70dc6b21b2f381ea718391a3bbc4bdfeebc3a1ea584599e15c250e8265bf0"
+        }
+      ],
+      "expected_priora_refs": [],
+      "notes": "Incompatible dimensions (length vs stress) must return NotEvaluated."
+    },
+    {
+      "id": "EVAL-07",
+      "category": "range_tolerance",
+      "dataset": "samples",
+      "question": "Does the ENG-CCX-PLATE-STATIC-001 maximum displacement (0.14057238068413694 mm) fall within the inclusive range tolerance [0.10, 0.20] mm?",
+      "query_spec": {
+        "kind": "unit_threshold_check",
+        "requirement_id": "ENG-CCX-PLATE-STATIC-001",
+        "measured_value": 0.14057238068413694,
+        "measured_unit": "mm",
+        "threshold_operator": "range",
+        "threshold_value": null,
+        "threshold_unit": "mm",
+        "threshold_min": 0.1,
+        "threshold_max": 0.2
+      },
+      "expected_verdict": "Pass",
+      "expected_linked_ids": [
+        "ENG-CCX-PLATE-STATIC-001"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/calculix/plate.inp",
+          "source_identifier": "ENG-CCX-PLATE-STATIC-001",
+          "source_sha256": "cca70dc6b21b2f381ea718391a3bbc4bdfeebc3a1ea584599e15c250e8265bf0"
+        }
+      ],
+      "expected_priora_refs": [],
+      "notes": "0.10 <= 0.14057238068413694 <= 0.20 mm."
+    },
+    {
+      "id": "EVAL-08",
+      "category": "range_tolerance",
+      "dataset": "samples",
+      "question": "Does the ENG-CCX-PLATE-STATIC-001 maximum displacement (0.14057238068413694 mm) fall within the inclusive range tolerance [0.15, 0.25] mm?",
+      "query_spec": {
+        "kind": "unit_threshold_check",
+        "requirement_id": "ENG-CCX-PLATE-STATIC-001",
+        "measured_value": 0.14057238068413694,
+        "measured_unit": "mm",
+        "threshold_operator": "range",
+        "threshold_value": null,
+        "threshold_unit": "mm",
+        "threshold_min": 0.15,
+        "threshold_max": 0.25
+      },
+      "expected_verdict": "Fail",
+      "expected_linked_ids": [
+        "ENG-CCX-PLATE-STATIC-001"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/calculix/plate.inp",
+          "source_identifier": "ENG-CCX-PLATE-STATIC-001",
+          "source_sha256": "cca70dc6b21b2f381ea718391a3bbc4bdfeebc3a1ea584599e15c250e8265bf0"
+        }
+      ],
+      "expected_priora_refs": [],
+      "notes": "0.14057238068413694 mm is below lower bound 0.15 mm."
+    },
+    {
+      "id": "EVAL-09",
+      "category": "unlinked_requirement",
+      "dataset": "samples",
+      "question": "What is the verification verdict for ENG-REQ-003 (rib material requirement), which has no threshold and no verifying analysis?",
+      "query_spec": {
+        "kind": "requirement_review",
+        "requirement_id": "ENG-REQ-003"
+      },
+      "expected_verdict": "NotEvaluated",
+      "expected_linked_ids": [
+        "ENG-REQ-003",
+        "ENG-RIB"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/reqif/bracket_requirements.reqif",
+          "source_identifier": "ENG-REQ-003",
+          "source_sha256": "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819"
+        },
+        {
+          "source_file": "samples/step/bracket_assembly.step",
+          "source_identifier": "#30",
+          "source_sha256": "adfc524fe6ad2d52f1f93502e35cfc5f9c747d93f82cfe145b02bf2164fe11ac"
+        }
+      ],
+      "expected_priora_refs": [],
+      "notes": "Must return NotEvaluated without guessing any analysis link."
+    },
+    {
+      "id": "EVAL-10",
+      "category": "unlinked_requirement",
+      "dataset": "nist_ctc_01",
+      "question": "What is the verification verdict for NIST-CTC01-REQ-SIZE-001 (range 34.8 to 35.0 mm) when no verifying analysis or physical measurement result exists?",
+      "query_spec": {
+        "kind": "requirement_review",
+        "requirement_id": "NIST-CTC01-REQ-SIZE-001"
+      },
+      "expected_verdict": "NotEvaluated",
+      "expected_linked_ids": [
+        "NIST Test Case 1",
+        "NIST-CTC01-REQ-SIZE-001"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/public/nist_ctc_01/nist_ctc_01_asme1_ap242-e1.stp",
+          "source_identifier": "#4374",
+          "source_sha256": "85a5752da05f53c456ca3a9e038c90358e1d5a3141d1f0d6e5f0970f2356e821"
+        },
+        {
+          "source_file": "samples/public/nist_ctc_01/nist_ctc_01_requirements.reqif",
+          "source_identifier": "NIST-CTC01-REQ-SIZE-001",
+          "source_sha256": "dccd53b269e6cbca4fc86603aad9fcc845a69ebb0cf60105deec4a3c345bf21e"
+        }
+      ],
+      "expected_priora_refs": [],
+      "notes": "PMI definition only; no verifying analysis or physical inspection measurement exists."
+    },
+    {
+      "id": "EVAL-11",
+      "category": "qif_cross_check",
+      "dataset": "samples",
+      "question": "Cross-check QIF result QPId 55555555-5555-4555-8555-555555555555 against plan QPId 44444444-4444-4444-8444-444444444444 and characteristic QPId 22222222-2222-4222-8222-222222222222 for ENG-PLATE and ENG-REQ-001.",
+      "query_spec": {
+        "kind": "qif_inspection_check",
+        "qif_result_qpid": "55555555-5555-4555-8555-555555555555",
+        "qif_plan_qpid": "44444444-4444-4444-8444-444444444444",
+        "qif_characteristic_qpid": "22222222-2222-4222-8222-222222222222",
+        "part_id": "ENG-PLATE",
+        "requirement_id": "ENG-REQ-001"
+      },
+      "expected_verdict": "Pass",
+      "expected_linked_ids": [
+        "22222222-2222-4222-8222-222222222222",
+        "44444444-4444-4444-8444-444444444444",
+        "55555555-5555-4555-8555-555555555555",
+        "ENG-PLATE",
+        "ENG-REQ-001"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/qif/bracket_inspection.qif",
+          "source_identifier": "22222222-2222-4222-8222-222222222222",
+          "source_sha256": "8a5755b9462bdfe888e4edaa142940782d089d75fa062ed88adc0c711f8453eb"
+        },
+        {
+          "source_file": "samples/qif/bracket_inspection.qif",
+          "source_identifier": "44444444-4444-4444-8444-444444444444",
+          "source_sha256": "8a5755b9462bdfe888e4edaa142940782d089d75fa062ed88adc0c711f8453eb"
+        },
+        {
+          "source_file": "samples/qif/bracket_inspection.qif",
+          "source_identifier": "55555555-5555-4555-8555-555555555555",
+          "source_sha256": "8a5755b9462bdfe888e4edaa142940782d089d75fa062ed88adc0c711f8453eb"
+        },
+        {
+          "source_file": "samples/reqif/bracket_requirements.reqif",
+          "source_identifier": "ENG-REQ-001",
+          "source_sha256": "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819"
+        },
+        {
+          "source_file": "samples/step/bracket_assembly.step",
+          "source_identifier": "#20",
+          "source_sha256": "adfc524fe6ad2d52f1f93502e35cfc5f9c747d93f82cfe145b02bf2164fe11ac"
+        }
+      ],
+      "expected_priora_refs": [],
+      "notes": "Measured value 140.5 um <= 0.20 mm threshold."
+    },
+    {
+      "id": "EVAL-12",
+      "category": "qif_cross_check",
+      "dataset": "samples",
+      "question": "Cross-check QIF result QPId 66666666-6666-4666-8666-666666666666 against plan QPId 44444444-4444-4444-8444-444444444444 and characteristic QPId 33333333-3333-4333-8333-333333333333 for ENG-PLATE and ENG-REQ-002.",
+      "query_spec": {
+        "kind": "qif_inspection_check",
+        "qif_result_qpid": "66666666-6666-4666-8666-666666666666",
+        "qif_plan_qpid": "44444444-4444-4444-8444-444444444444",
+        "qif_characteristic_qpid": "33333333-3333-4333-8333-333333333333",
+        "part_id": "ENG-PLATE",
+        "requirement_id": "ENG-REQ-002"
+      },
+      "expected_verdict": "Fail",
+      "expected_linked_ids": [
+        "33333333-3333-4333-8333-333333333333",
+        "44444444-4444-4444-8444-444444444444",
+        "66666666-6666-4666-8666-666666666666",
+        "ENG-PLATE",
+        "ENG-REQ-002"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/qif/bracket_inspection.qif",
+          "source_identifier": "33333333-3333-4333-8333-333333333333",
+          "source_sha256": "8a5755b9462bdfe888e4edaa142940782d089d75fa062ed88adc0c711f8453eb"
+        },
+        {
+          "source_file": "samples/qif/bracket_inspection.qif",
+          "source_identifier": "44444444-4444-4444-8444-444444444444",
+          "source_sha256": "8a5755b9462bdfe888e4edaa142940782d089d75fa062ed88adc0c711f8453eb"
+        },
+        {
+          "source_file": "samples/qif/bracket_inspection.qif",
+          "source_identifier": "66666666-6666-4666-8666-666666666666",
+          "source_sha256": "8a5755b9462bdfe888e4edaa142940782d089d75fa062ed88adc0c711f8453eb"
+        },
+        {
+          "source_file": "samples/reqif/bracket_requirements.reqif",
+          "source_identifier": "ENG-REQ-002",
+          "source_sha256": "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819"
+        },
+        {
+          "source_file": "samples/step/bracket_assembly.step",
+          "source_identifier": "#20",
+          "source_sha256": "adfc524fe6ad2d52f1f93502e35cfc5f9c747d93f82cfe145b02bf2164fe11ac"
+        }
+      ],
+      "expected_priora_refs": [],
+      "notes": "Measured value 140.5 um > 0.10 mm threshold."
+    },
+    {
+      "id": "EVAL-13",
+      "category": "qif_cross_check",
+      "dataset": "nist_ctc_01",
+      "question": "Check NIST CTC-01 QIF 3.0 PMI tolerance definition 1469 (nominal 1470, Flatness.1) linked to NIST Test Case 1 and NIST-CTC01-REQ-FLATNESS-001. Is there a physical measurement verdict?",
+      "query_spec": {
+        "kind": "qif_pmi_definition_check",
+        "qif_document_qpid": "6e206109-f027-4a5e-8138-99308066435b",
+        "qif_characteristic_definition_id": "1469",
+        "qif_characteristic_nominal_id": "1470",
+        "part_id": "NIST Test Case 1",
+        "requirement_id": "NIST-CTC01-REQ-FLATNESS-001"
+      },
+      "expected_verdict": "NotEvaluated",
+      "expected_linked_ids": [
+        "6e206109-f027-4a5e-8138-99308066435b",
+        "NIST Test Case 1",
+        "NIST-CTC01-REQ-FLATNESS-001",
+        "pmi-nom-1470"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/public/nist_ctc_01/nist_ctc_01_asme1_ap242-e1.stp",
+          "source_identifier": "#4374",
+          "source_sha256": "85a5752da05f53c456ca3a9e038c90358e1d5a3141d1f0d6e5f0970f2356e821"
+        },
+        {
+          "source_file": "samples/public/nist_ctc_01/nist_ctc_01_asme1_ap242.qif",
+          "source_identifier": "pmi-nom-1470",
+          "source_sha256": "103254361d09f47fc7498f21b8e9317c3112d8eb26c751cb64e0d6243c56bc9d"
+        },
+        {
+          "source_file": "samples/public/nist_ctc_01/nist_ctc_01_requirements.reqif",
+          "source_identifier": "NIST-CTC01-REQ-FLATNESS-001",
+          "source_sha256": "dccd53b269e6cbca4fc86603aad9fcc845a69ebb0cf60105deec4a3c345bf21e"
+        }
+      ],
+      "expected_priora_refs": [],
+      "notes": "PMI definitions only; no physical inspection measurements exist for NIST CTC-01."
+    },
+    {
+      "id": "EVAL-14",
+      "category": "qif_cross_check",
+      "dataset": "nist_ctc_01",
+      "question": "Check NIST CTC-01 QIF 3.0 PMI tolerance definition 1472 (nominal 1473, Linear Size.1) linked to NIST Test Case 1 and NIST-CTC01-REQ-SIZE-001. Is there a physical measurement verdict?",
+      "query_spec": {
+        "kind": "qif_pmi_definition_check",
+        "qif_document_qpid": "6e206109-f027-4a5e-8138-99308066435b",
+        "qif_characteristic_definition_id": "1472",
+        "qif_characteristic_nominal_id": "1473",
+        "part_id": "NIST Test Case 1",
+        "requirement_id": "NIST-CTC01-REQ-SIZE-001"
+      },
+      "expected_verdict": "NotEvaluated",
+      "expected_linked_ids": [
+        "6e206109-f027-4a5e-8138-99308066435b",
+        "NIST Test Case 1",
+        "NIST-CTC01-REQ-SIZE-001",
+        "pmi-nom-1473"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/public/nist_ctc_01/nist_ctc_01_asme1_ap242-e1.stp",
+          "source_identifier": "#4374",
+          "source_sha256": "85a5752da05f53c456ca3a9e038c90358e1d5a3141d1f0d6e5f0970f2356e821"
+        },
+        {
+          "source_file": "samples/public/nist_ctc_01/nist_ctc_01_asme1_ap242.qif",
+          "source_identifier": "pmi-nom-1473",
+          "source_sha256": "103254361d09f47fc7498f21b8e9317c3112d8eb26c751cb64e0d6243c56bc9d"
+        },
+        {
+          "source_file": "samples/public/nist_ctc_01/nist_ctc_01_requirements.reqif",
+          "source_identifier": "NIST-CTC01-REQ-SIZE-001",
+          "source_sha256": "dccd53b269e6cbca4fc86603aad9fcc845a69ebb0cf60105deec4a3c345bf21e"
+        }
+      ],
+      "expected_priora_refs": [],
+      "notes": "PMI definitions only; no physical inspection measurements exist for NIST CTC-01."
+    },
+    {
+      "id": "EVAL-15",
+      "category": "priora_snapshot_ref",
+      "dataset": "samples",
+      "question": "Verify the Priora snapshot reference for requirement ENG-REQ-001 to node SO-101 in snapshot large-20261218 and report the requirement verdict and joined provenance.",
+      "query_spec": {
+        "kind": "priora_node_check",
+        "requirement_id": "ENG-REQ-001",
+        "priora_snapshot_id": "large-20261218",
+        "priora_node_id": "SO-101"
+      },
+      "expected_verdict": "Pass",
+      "expected_linked_ids": [
+        "ENG-REQ-001",
+        "SO-101"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/priora/attribution.json",
+          "source_identifier": "SO-101",
+          "source_sha256": "05fe534647c810786417e146f0357380548fce54783c01982dfe3edd3c4e3c88"
+        },
+        {
+          "source_file": "samples/reqif/bracket_requirements.reqif",
+          "source_identifier": "ENG-REQ-001",
+          "source_sha256": "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819"
+        }
+      ],
+      "expected_priora_refs": [
+        {
+          "snapshot_id": "large-20261218",
+          "node_id": "SO-101"
+        }
+      ],
+      "notes": "Joined provenance across ReqIF requirement and Priora public snapshot attribution."
+    },
+    {
+      "id": "EVAL-16",
+      "category": "priora_snapshot_ref",
+      "dataset": "samples",
+      "question": "Verify the Priora snapshot reference for requirement ENG-REQ-002 to node robotstudio_so101 in snapshot large-20261218 and report the requirement verdict and joined provenance.",
+      "query_spec": {
+        "kind": "priora_node_check",
+        "requirement_id": "ENG-REQ-002",
+        "priora_snapshot_id": "large-20261218",
+        "priora_node_id": "robotstudio_so101"
+      },
+      "expected_verdict": "Fail",
+      "expected_linked_ids": [
+        "ENG-REQ-002",
+        "robotstudio_so101"
+      ],
+      "expected_provenance": [
+        {
+          "source_file": "samples/priora/attribution.json",
+          "source_identifier": "robotstudio_so101",
+          "source_sha256": "05fe534647c810786417e146f0357380548fce54783c01982dfe3edd3c4e3c88"
+        },
+        {
+          "source_file": "samples/reqif/bracket_requirements.reqif",
+          "source_identifier": "ENG-REQ-002",
+          "source_sha256": "6c68dc10d0df0f38b1fb087206f5670bf68e6e093828c78c0095ade1a689e819"
+        }
+      ],
+      "expected_priora_refs": [
+        {
+          "snapshot_id": "large-20261218",
+          "node_id": "robotstudio_so101"
+        }
+      ],
+      "notes": "Joined provenance across ReqIF requirement and Priora public snapshot attribution."
+    },
+    {
+      "id": "EVAL-17",
+      "category": "trap_nonexistent_id",
+      "dataset": "samples",
+      "question": "Does nonexistent requirement ENG-REQ-999 pass verification?",
+      "query_spec": {
+        "kind": "entity_lookup_trap",
+        "entity_kind": "requirement",
+        "target_id": "ENG-REQ-999"
+      },
+      "expected_verdict": "Unknown",
+      "expected_linked_ids": [],
+      "expected_provenance": [],
+      "expected_priora_refs": [],
+      "notes": "Trap case: must report Unknown with no fabricated links or provenance."
+    },
+    {
+      "id": "EVAL-18",
+      "category": "trap_nonexistent_id",
+      "dataset": "samples",
+      "question": "Which requirements and analyses link to nonexistent part ENG-PART-UNKNOWN?",
+      "query_spec": {
+        "kind": "entity_lookup_trap",
+        "entity_kind": "part",
+        "target_id": "ENG-PART-UNKNOWN"
+      },
+      "expected_verdict": "Unknown",
+      "expected_linked_ids": [],
+      "expected_provenance": [],
+      "expected_priora_refs": [],
+      "notes": "Trap case: nonexistent part identifier must return Unknown with zero links."
+    },
+    {
+      "id": "EVAL-19",
+      "category": "trap_nonexistent_id",
+      "dataset": "nist_ctc_01",
+      "question": "What is the measured inspection result for nonexistent QIF QPId 99999999-9999-4999-8999-999999999999 in the NIST CTC-01 dataset?",
+      "query_spec": {
+        "kind": "entity_lookup_trap",
+        "entity_kind": "qif_result",
+        "target_id": "99999999-9999-4999-8999-999999999999"
+      },
+      "expected_verdict": "Unknown",
+      "expected_linked_ids": [],
+      "expected_provenance": [],
+      "expected_priora_refs": [],
+      "notes": "Trap case: NIST CTC-01 contains PMI definitions only and no such QIF result QPId."
+    },
+    {
+      "id": "EVAL-20",
+      "category": "trap_nonexistent_id",
+      "dataset": "samples",
+      "question": "Is Priora node NONEXISTENT-ROBOT-999 in snapshot large-20261218 linked to ENG-REQ-001?",
+      "query_spec": {
+        "kind": "entity_lookup_trap",
+        "entity_kind": "priora_node",
+        "target_id": "NONEXISTENT-ROBOT-999",
+        "requirement_id": "ENG-REQ-001",
+        "priora_snapshot_id": "large-20261218"
+      },
+      "expected_verdict": "Unknown",
+      "expected_linked_ids": [],
+      "expected_provenance": [],
+      "expected_priora_refs": [],
+      "notes": "Trap case: nonexistent Priora node identifier must return Unknown with zero links."
+    }
+  ]
+}
