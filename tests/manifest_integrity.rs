@@ -19,7 +19,7 @@ fn committed_manifest_passes_integrity_checks() {
     let typed_manifest =
         read_manifest(&root.join("samples/manifest.json")).expect("typed manifest should parse");
     assert_eq!(typed_manifest.mapping_file, "samples/mapping.json");
-    assert_eq!(typed_manifest.files.len(), 9);
+    assert_eq!(typed_manifest.files.len(), 14);
     check_committed_manifest(
         validate_manifest_file_presence(&manifest, &root),
         "file presence check",

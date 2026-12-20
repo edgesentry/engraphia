@@ -96,6 +96,16 @@ pub(crate) fn insert_integer(properties: &mut GraphProperties, key: &str, value:
     properties.insert(key.to_string(), GraphScalar::Integer(value as i64));
 }
 
+pub(crate) fn insert_optional_bool(
+    properties: &mut GraphProperties,
+    key: &str,
+    value: Option<bool>,
+) {
+    if let Some(value) = value {
+        properties.insert(key.to_string(), GraphScalar::Boolean(value));
+    }
+}
+
 pub(crate) fn insert_provenance(
     properties: &mut GraphProperties,
     source: &SourceFileProvenance,

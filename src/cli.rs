@@ -177,9 +177,15 @@ fn mapping_data_paths(mapping: &engraphia::Mapping) -> Vec<&str> {
     let mut paths = BTreeSet::new();
     paths.insert(mapping.files.step.as_str());
     paths.insert(mapping.files.reqif.as_str());
-    paths.insert(mapping.files.calculix_input.as_str());
-    paths.insert(mapping.files.calculix_result_dat.as_str());
-    paths.insert(mapping.files.calculix_result_frd.as_str());
+    if let Some(path) = mapping.files.calculix_input.as_deref() {
+        paths.insert(path);
+    }
+    if let Some(path) = mapping.files.calculix_result_dat.as_deref() {
+        paths.insert(path);
+    }
+    if let Some(path) = mapping.files.calculix_result_frd.as_deref() {
+        paths.insert(path);
+    }
     if let Some(qif) = mapping.files.qif.as_deref() {
         paths.insert(qif);
     }

@@ -38,9 +38,21 @@ pub struct Mapping {
     #[serde(default)]
     pub inspection_links: Vec<InspectionLink>,
     #[serde(default)]
+    pub pmi_definition_links: Vec<PmiDefinitionLink>,
+    #[serde(default)]
     pub priora_snapshot: Option<PrioraSnapshotMapping>,
     #[serde(default)]
     pub part_references_priora: Vec<PartPrioraLink>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PmiDefinitionLink {
+    pub qif_document_qpid: String,
+    pub qif_characteristic_definition_id: String,
+    #[serde(default)]
+    pub qif_characteristic_nominal_id: Option<String>,
+    pub step_product_id: String,
+    pub reqif_spec_object_identifier: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -65,9 +77,12 @@ pub struct PartPrioraLink {
 pub struct MappingFiles {
     pub step: String,
     pub reqif: String,
-    pub calculix_input: String,
-    pub calculix_result_dat: String,
-    pub calculix_result_frd: String,
+    #[serde(default)]
+    pub calculix_input: Option<String>,
+    #[serde(default)]
+    pub calculix_result_dat: Option<String>,
+    #[serde(default)]
+    pub calculix_result_frd: Option<String>,
     #[serde(default)]
     pub qif: Option<String>,
 }

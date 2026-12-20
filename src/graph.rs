@@ -338,6 +338,9 @@ pub fn build_engineering_graph_from_mapping_with_priora_bundle(
         )?;
     }
     for part_mapping in &mapping.parts {
+        if assembly.part_links.is_empty() && part_mapping.step_assembly_usage_entity.is_empty() {
+            continue;
+        }
         let linked = assembly.part_links.iter().any(|link| {
             link.part_product_id == part_mapping.step_product_id
                 && link.usage_entity_name == part_mapping.step_assembly_usage_entity
@@ -488,10 +491,16 @@ pub fn build_engineering_graph_from_mapping_with_priora_bundle(
 
     let mut analysis_ids = Vec::new();
     for analysis_mapping in &mapping.analyses {
-        let dat_path =
-            result_file_for(analysis_mapping, &mapping.files.calculix_result_dat, ".dat");
-        let frd_path =
-            result_file_for(analysis_mapping, &mapping.files.calculix_result_frd, ".frd");
+        let dat_path = result_file_for(
+            analysis_mapping,
+            mapping.files.calculix_result_dat.as_deref().unwrap_or(""),
+            ".dat",
+        );
+        let frd_path = result_file_for(
+            analysis_mapping,
+            mapping.files.calculix_result_frd.as_deref().unwrap_or(""),
+            ".frd",
+        );
         let analysis = parse_calculix_analysis(
             base_dir,
             &analysis_mapping.input_file,

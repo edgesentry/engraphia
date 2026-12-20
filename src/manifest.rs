@@ -67,16 +67,22 @@ pub fn validate_manifest_metadata(manifest: &Value, base_dir: &Path) -> Result<(
         let label = nonempty_string(entry, "path")
             .map(str::to_string)
             .unwrap_or_else(|| format!("files[{index}]"));
+        let is_public =
+            nonempty_string(entry, "path").is_some_and(|path| path.starts_with("samples/public/"));
         let source = nonempty_string(entry, "source");
-        if !matches!(
+        let source_ok = matches!(
             source,
             Some("self-made") | Some("self-generated") | Some("priora-snapshot-excerpt")
-        ) {
+        ) || (is_public && source.is_some_and(|s| s.starts_with("https://")));
+        if !source_ok {
             errors.push(format!(
                 "manifest entry {label} has missing or invalid source"
             ));
         }
-        if nonempty_string(entry, "license") != Some("Apache-2.0") {
+        let license = nonempty_string(entry, "license");
+        let license_ok = license == Some("Apache-2.0")
+            || (is_public && matches!(license, Some("LicenseRef-NIST-PD") | Some("BSL-1.0")));
+        if !license_ok {
             errors.push(format!(
                 "manifest entry {label} has missing or invalid license"
             ));

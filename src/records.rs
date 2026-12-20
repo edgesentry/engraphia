@@ -120,9 +120,30 @@ pub enum CalculixBoundaryCondition {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct QifRecords {
     pub document_qpid: String,
+    pub document_kind: crate::qif::QifDocumentKind,
+    pub pmi_definitions: Vec<QifPmiDefinitionRecord>,
     pub characteristics: Vec<QifCharacteristicRecord>,
     pub plans: Vec<QifPlanRecord>,
     pub results: Vec<QifResultRecord>,
+    pub source: SourceFileProvenance,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct QifPmiDefinitionRecord {
+    pub id: String,
+    pub definition_id: String,
+    pub nominal_id: Option<String>,
+    pub document_qpid: String,
+    pub kind: String,
+    pub name: String,
+    pub designator: Option<String>,
+    pub target_value: Option<f64>,
+    pub target_unit: Option<String>,
+    pub tolerance_value: Option<f64>,
+    pub tolerance_min: Option<f64>,
+    pub tolerance_max: Option<f64>,
+    pub tolerance_unit: Option<String>,
+    pub defined_as_limit: Option<bool>,
     pub source: SourceFileProvenance,
 }
 
