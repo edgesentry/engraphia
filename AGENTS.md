@@ -38,6 +38,6 @@ All build, test, and lint checks run with `--locked --offline` after dependencie
 
 - **Keep changes minimal:** Limit edits strictly to what the issue or task requires.
 - **Protect CI workflows:** Do not modify `.github/workflows/` without explicit human approval.
-- **Branching and PRs:** Never push directly to `main`. Create a feature branch from `main` and open **Draft PRs only** (`gh pr create --draft`).
+- **Branching and PRs:** Never push directly to `main`. Create a feature branch from `main` and open **Draft PRs only** (`gh pr create --draft`). Include the verification commands and exact results in the PR body.
 - **No privileged actions:** Never merge a PR, mark a Draft PR ready for review, close or delete issues/PRs, edit labels, create releases, or change repository settings or secrets.
 - **Preserve offline determinism:** Keep tests and core execution free of network calls, and avoid unintended changes to `Cargo.lock` or `samples/manifest.json`.
