@@ -2,10 +2,10 @@ mod common;
 
 use common::root;
 use engraphia::{
-    build_engineering_graph, build_engineering_graph_from_mapping, evaluate_threshold,
-    load_engineering_ontology, parse_qif_document, parse_qif_records, parse_ucum_unit,
-    read_mapping, sha256_file, validate_graph_against_ontology, verdict_for_analysis, Quantity,
-    SourceFileProvenance, Threshold, Verdict,
+    answer_requirement_question, build_engineering_graph, build_engineering_graph_from_mapping,
+    evaluate_threshold, load_engineering_ontology, load_graph_into_relate, parse_qif_document,
+    parse_qif_records, parse_ucum_unit, read_mapping, sha256_file, validate_graph_against_ontology,
+    verdict_for_analysis, Quantity, SourceFileProvenance, Threshold, Verdict,
 };
 
 const QIF_PATH: &str = "samples/qif/bracket_inspection.qif";
@@ -108,18 +108,24 @@ fn qif_qpid_mismatch_in_mapping_is_rejected() {
         &mapping_source,
     )
     .expect_err("mismatched QPId must fail");
-    assert!(error.contains("QPId mismatch"), "{error}");
+    assert!(
+        error.contains("QPId mismatch"),
+        "expected QPId mismatch error"
+    );
 }
 
 #[test]
 fn qif_rejects_missing_qpid_invalid_uuid_and_missing_elements() {
     let missing_qpid = r#"<QIFDocument><Characteristics/><Plan/><Results/></QIFDocument>"#;
     let err = parse_qif_document(missing_qpid).unwrap_err();
-    assert!(err.contains("QPId"), "{err}");
+    assert!(err.contains("QPId"), "expected missing QPId error");
 
     let invalid_uuid = r#"<QIFDocument><QPId>not-a-uuid</QPId></QIFDocument>"#;
     let err = parse_qif_document(invalid_uuid).unwrap_err();
-    assert!(err.contains("invalid QPId UUID"), "{err}");
+    assert!(
+        err.contains("invalid QPId UUID"),
+        "expected invalid QPId UUID error"
+    );
 
     let missing_nominal = r#"<QIFDocument>
         <QPId>11111111-1111-4111-8111-111111111111</QPId>
@@ -132,7 +138,10 @@ fn qif_rejects_missing_qpid_invalid_uuid_and_missing_elements() {
         </CharacteristicItems></Characteristics>
     </QIFDocument>"#;
     let err = parse_qif_document(missing_nominal).unwrap_err();
-    assert!(err.contains("NominalValue"), "{err}");
+    assert!(
+        err.contains("NominalValue"),
+        "expected missing NominalValue error"
+    );
 
     let unresolved_ref = r#"<QIFDocument>
         <QPId>11111111-1111-4111-8111-111111111111</QPId>
@@ -143,7 +152,10 @@ fn qif_rejects_missing_qpid_invalid_uuid_and_missing_elements() {
         </MeasurementPlan></Plan>
     </QIFDocument>"#;
     let err = parse_qif_document(unresolved_ref).unwrap_err();
-    assert!(err.contains("unknown CharacteristicItemId"), "{err}");
+    assert!(
+        err.contains("unknown CharacteristicItemId"),
+        "expected unknown CharacteristicItemId error"
+    );
 }
 
 #[test]
@@ -156,4 +168,52 @@ fn ucum_rejects_unknown_unit_and_dimension_mismatch_explicitly() {
         matches!(verdict, Verdict::NotEvaluated { ref reason } if reason.contains("dimension mismatch")),
         "expected dimension mismatch NotEvaluated, got {verdict:?}"
     );
+}
+
+#[test]
+fn range_threshold_evaluates_pass_and_fail_through_intent_query() {
+    let base = root();
+    let ontology = load_engineering_ontology().expect("ontology should load");
+    let mapping_path = base.join("samples/mapping.json");
+    let mapping_source = SourceFileProvenance {
+        file_name: "samples/mapping.json".to_string(),
+        sha256: sha256_file(&mapping_path).expect("hash mapping"),
+    };
+
+    for (min_um, max_um, expected_verdict) in
+        [(100.0, 200.0, Verdict::Pass), (150.0, 200.0, Verdict::Fail)]
+    {
+        let mut mapping = read_mapping(&mapping_path).expect("read mapping");
+        let req = mapping
+            .requirements
+            .iter_mut()
+            .find(|r| r.reqif_spec_object_identifier == "ENG-REQ-001")
+            .expect("ENG-REQ-001 in mapping");
+        req.threshold_operator = Some("range".to_string());
+        req.threshold_unit = Some("um".to_string());
+        req.threshold_min = Some(min_um);
+        req.threshold_max = Some(max_um);
+
+        let graph = build_engineering_graph_from_mapping(
+            &base,
+            "samples/mapping.json",
+            &mapping,
+            &mapping_source,
+        )
+        .expect("graph should build");
+        let database = load_graph_into_relate(&graph, &ontology).expect("graph loads into relate");
+        let answer = answer_requirement_question(&database, "ENG-REQ-001")
+            .expect("intent query answer should succeed");
+
+        assert_eq!(
+            answer.requirement.threshold_operator.as_deref(),
+            Some("range")
+        );
+        assert_eq!(answer.requirement.threshold_unit.as_deref(), Some("um"));
+        assert_eq!(answer.requirement.threshold_min, Some(min_um));
+        assert_eq!(answer.requirement.threshold_max, Some(max_um));
+        assert_eq!(answer.overall_verdict, expected_verdict);
+        assert_eq!(answer.analyses.len(), 1);
+        assert_eq!(answer.analyses[0].verdict, expected_verdict);
+    }
 }

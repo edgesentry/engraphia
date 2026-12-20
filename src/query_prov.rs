@@ -27,20 +27,24 @@ pub const REQUIREMENT_BY_ID_ROLE: &str = "requirement_by_id";
 pub const PARTS_FOR_REQUIREMENT_ROLE: &str = "parts_for_requirement";
 pub const ANALYSES_VERIFYING_REQUIREMENT_ROLE: &str = "analyses_verifying_requirement";
 
-const REQUIREMENT_COLUMNS: [&str; 7] = [
+const REQUIREMENT_COLUMNS: [&str; 9] = [
     "requirement_id",
     "requirement_threshold_value",
     "requirement_threshold_unit",
     "requirement_threshold_operator",
+    "requirement_threshold_min",
+    "requirement_threshold_max",
     "requirement_source_file",
     "requirement_source_identifier",
     "requirement_source_sha256",
 ];
-const PART_COLUMNS: [&str; 11] = [
+const PART_COLUMNS: [&str; 13] = [
     "requirement_id",
     "requirement_threshold_value",
     "requirement_threshold_unit",
     "requirement_threshold_operator",
+    "requirement_threshold_min",
+    "requirement_threshold_max",
     "requirement_source_file",
     "requirement_source_identifier",
     "requirement_source_sha256",
@@ -49,11 +53,13 @@ const PART_COLUMNS: [&str; 11] = [
     "part_source_identifier",
     "part_source_sha256",
 ];
-const ANALYSIS_COLUMNS: [&str; 13] = [
+const ANALYSIS_COLUMNS: [&str; 15] = [
     "requirement_id",
     "requirement_threshold_value",
     "requirement_threshold_unit",
     "requirement_threshold_operator",
+    "requirement_threshold_min",
+    "requirement_threshold_max",
     "requirement_source_file",
     "requirement_source_identifier",
     "requirement_source_sha256",
@@ -155,9 +161,9 @@ fn decode_requirement_row(row: &[Value]) -> Result<RequirementDetails, String> {
         threshold_value: optional_float_at(row, 1, "requirement_threshold_value")?,
         threshold_unit: optional_string_at(row, 2, "requirement_threshold_unit")?,
         threshold_operator: optional_string_at(row, 3, "requirement_threshold_operator")?,
-        threshold_min: None,
-        threshold_max: None,
-        source: source_at(row, 4, "requirement")?,
+        threshold_min: optional_float_at(row, 4, "requirement_threshold_min")?,
+        threshold_max: optional_float_at(row, 5, "requirement_threshold_max")?,
+        source: source_at(row, 6, "requirement")?,
     })
 }
 
@@ -182,10 +188,10 @@ fn decode_part_row(
 ) -> Result<PartAnswerRow, String> {
     check_requirement_projection(row, requirement, PARTS_FOR_REQUIREMENT_INTENT_PATH)?;
     Ok(PartAnswerRow {
-        part_id: string_at(row, 7, "part_id")?,
+        part_id: string_at(row, 9, "part_id")?,
         requirement_threshold_value: requirement.threshold_value,
         requirement_threshold_unit: requirement.threshold_unit.clone(),
-        source: source_at(row, 8, "part")?,
+        source: source_at(row, 10, "part")?,
     })
 }
 
@@ -194,16 +200,16 @@ fn decode_analysis_row(
     requirement: &RequirementDetails,
 ) -> Result<AnalysisAnswerRow, String> {
     check_requirement_projection(row, requirement, ANALYSES_VERIFYING_REQUIREMENT_INTENT_PATH)?;
-    let maximum_displacement = float_at(row, 8, "analysis_maximum_displacement")?;
-    let displacement_unit = string_at(row, 9, "analysis_displacement_unit")?;
+    let maximum_displacement = float_at(row, 10, "analysis_maximum_displacement")?;
+    let displacement_unit = string_at(row, 11, "analysis_displacement_unit")?;
     Ok(AnalysisAnswerRow {
-        analysis_id: string_at(row, 7, "analysis_id")?,
+        analysis_id: string_at(row, 9, "analysis_id")?,
         maximum_displacement,
         displacement_unit,
         requirement_threshold_value: requirement.threshold_value,
         requirement_threshold_unit: requirement.threshold_unit.clone(),
         requirement_threshold_operator: requirement.threshold_operator.clone(),
-        source: source_at(row, 10, "analysis")?,
+        source: source_at(row, 12, "analysis")?,
         verdict: Verdict::NotEvaluated {
             reason: "verdict has not been computed".to_string(),
         },
