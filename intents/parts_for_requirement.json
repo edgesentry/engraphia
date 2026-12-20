@@ -29,8 +29,28 @@
     },
     {
       "alias": "requirement",
-      "property": "max_displacement_mm",
-      "as_name": "requirement_max_displacement_mm"
+      "property": "threshold_value",
+      "as_name": "requirement_threshold_value"
+    },
+    {
+      "alias": "requirement",
+      "property": "threshold_unit",
+      "as_name": "requirement_threshold_unit"
+    },
+    {
+      "alias": "requirement",
+      "property": "threshold_operator",
+      "as_name": "requirement_threshold_operator"
+    },
+    {
+      "alias": "requirement",
+      "property": "threshold_min",
+      "as_name": "requirement_threshold_min"
+    },
+    {
+      "alias": "requirement",
+      "property": "threshold_max",
+      "as_name": "requirement_threshold_max"
     },
     {
       "alias": "requirement",

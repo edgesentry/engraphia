@@ -1,7 +1,9 @@
 {
   "requirement": {
     "id": "ENG-REQ-003",
-    "max_displacement_mm": null,
+    "threshold_value": null,
+    "threshold_unit": null,
+    "threshold_operator": null,
     "source": {
       "source_file": "samples/reqif/bracket_requirements.reqif",
       "source_identifier": "ENG-REQ-003",
@@ -11,7 +13,8 @@
   "parts": [
     {
       "part_id": "ENG-RIB",
-      "requirement_max_displacement_mm": null,
+      "requirement_threshold_value": null,
+      "requirement_threshold_unit": null,
       "source": {
         "source_file": "samples/step/bracket_assembly.step",
         "source_identifier": "#30",
@@ -22,7 +25,7 @@
   "analyses": [],
   "overall_verdict": {
     "not_evaluated": {
-      "reason": "requirement has no max_displacement_mm threshold and no verifying analysis"
+      "reason": "requirement has no threshold and no verifying analysis"
     }
   }
 }

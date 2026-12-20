@@ -1,13 +1,14 @@
 {
   "source": "self-made",
   "license": "Apache-2.0",
-  "description": "Explicit join identifiers across the STEP AP242 assembly, the ReqIF requirements and the CalculiX analysis. Links are stated here only; nothing is inferred.",
+  "description": "Explicit join identifiers across the STEP AP242 assembly, the ReqIF requirements, the CalculiX analysis and the QIF inspection sample. Links are stated here only; nothing is inferred.",
   "files": {
     "step": "samples/step/bracket_assembly.step",
     "reqif": "samples/reqif/bracket_requirements.reqif",
     "calculix_input": "samples/calculix/plate.inp",
     "calculix_result_dat": "samples/calculix/plate.dat",
-    "calculix_result_frd": "samples/calculix/plate.frd"
+    "calculix_result_frd": "samples/calculix/plate.frd",
+    "qif": "samples/qif/bracket_inspection.qif"
   },
   "assembly": {
     "step_product_id": "ENG-BRACKET-ASSY",
@@ -37,6 +38,7 @@
       "threshold_attribute": "MaxDisplacementMm",
       "threshold_value": 0.2,
       "threshold_unit": "mm",
+      "threshold_operator": "le",
       "comparison": "maximum displacement magnitude <= threshold"
     },
     {
@@ -45,6 +47,7 @@
       "threshold_attribute": "MaxDisplacementMm",
       "threshold_value": 0.1,
       "threshold_unit": "mm",
+      "threshold_operator": "le",
       "comparison": "maximum displacement magnitude <= threshold"
     },
     {
@@ -53,6 +56,7 @@
       "threshold_attribute": null,
       "threshold_value": null,
       "threshold_unit": null,
+      "threshold_operator": null,
       "comparison": null
     }
   ],
@@ -69,6 +73,7 @@
       "metric_source_file": "samples/calculix/plate.dat",
       "metric_block": "displacements (vx,vy,vz) for set TIP",
       "displacement_unit": "mm",
+      "stress_unit": "MPa",
       "boundary_conditions": {
         "fixed": "NSET FIXED (nodes 1, 6, 11, 16), degrees of freedom 1-3",
         "load": "NSET TIP (nodes 5, 10, 15, 20), -25 N per node in direction 3, -100 N total"
@@ -98,6 +103,24 @@
     },
     {
       "analysis_case_id": "ENG-CCX-PLATE-STATIC-001",
+      "reqif_spec_object_identifier": "ENG-REQ-002",
+      "expected_verdict": "fail"
+    }
+  ],
+  "inspection_links": [
+    {
+      "qif_result_qpid": "55555555-5555-4555-8555-555555555555",
+      "qif_plan_qpid": "44444444-4444-4444-8444-444444444444",
+      "qif_characteristic_qpid": "22222222-2222-4222-8222-222222222222",
+      "step_product_id": "ENG-PLATE",
+      "reqif_spec_object_identifier": "ENG-REQ-001",
+      "expected_verdict": "pass"
+    },
+    {
+      "qif_result_qpid": "66666666-6666-4666-8666-666666666666",
+      "qif_plan_qpid": "44444444-4444-4444-8444-444444444444",
+      "qif_characteristic_qpid": "33333333-3333-4333-8333-333333333333",
+      "step_product_id": "ENG-PLATE",
       "reqif_spec_object_identifier": "ENG-REQ-002",
       "expected_verdict": "fail"
     }

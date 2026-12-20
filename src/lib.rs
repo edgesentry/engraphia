@@ -1,6 +1,7 @@
 mod calculix;
 mod common;
 mod graph;
+mod graph_qif;
 mod graph_types;
 mod intent_query;
 mod io;
@@ -9,15 +10,18 @@ mod mapping;
 mod model;
 mod ontology;
 mod parse_calculix;
+mod parse_qif;
 mod parse_reqif;
 mod parse_step;
 mod prov;
+mod qif;
 mod query_prov;
 mod records;
 mod relate_store;
 mod reqif;
 mod step;
 mod turtle_merge;
+mod units;
 mod verdict;
 
 pub const RELATIVE_TOLERANCE: f64 = 1e-12;
@@ -45,8 +49,8 @@ pub use manifest::{
 };
 pub use mapping::{validate_mapping_identifiers, validate_mapping_links};
 pub use model::{
-    AnalysisEvaluation, AnalysisMapping, AnalysisRequirementLink, AssemblyMapping, Manifest,
-    ManifestFile, Mapping, MappingFiles, PartMapping, ReqIfRealValue, ReqIfSpecObject,
+    AnalysisEvaluation, AnalysisMapping, AnalysisRequirementLink, AssemblyMapping, InspectionLink,
+    Manifest, ManifestFile, Mapping, MappingFiles, PartMapping, ReqIfRealValue, ReqIfSpecObject,
     ReqIfStringValue, RequirementMapping, RequirementPartLink, StepEntity, TipDisplacement,
 };
 pub use ontology::{
@@ -55,6 +59,7 @@ pub use ontology::{
     ENGINEERING_RELATIONSHIPS, RELATIONSHIP_PROVENANCE_PROPERTIES,
 };
 pub use parse_calculix::parse_calculix_analysis;
+pub use parse_qif::parse_qif_records;
 pub use parse_reqif::parse_reqif_records;
 pub use parse_step::parse_step_records;
 pub use prov::{
@@ -62,15 +67,20 @@ pub use prov::{
     snapshot_iri, source_file_entity_iri, verdict_entity_iri, ProvenanceOptions,
     DEFAULT_SNAPSHOT_ID, ENGRAPHIA_PROV_BASE_IRI, ENGRAPHIA_TOOL_BASE_IRI,
 };
+pub use qif::{
+    is_valid_uuid, parse_qif_document, QifCharacteristicDefinition, QifCharacteristicItem,
+    QifCharacteristicMeasurement, QifDocument, QifMeasurementPlan,
+};
 pub use query_prov::{
     answer_requirement_question_with_query_traces, emit_intent_query_provenance,
     emit_joined_provenance, ExecutedIntentQuery, ANALYSES_VERIFYING_REQUIREMENT_ROLE,
     PARTS_FOR_REQUIREMENT_ROLE, REQUIREMENT_BY_ID_ROLE,
 };
 pub use records::{
-    CalculixAnalysisRecord, CalculixBoundaryCondition, RequirementRecord, SourceFileProvenance,
-    StepAssemblyPartLink, StepAssemblyRecord, StepPartAttributeRecord, StepPartAttributeValue,
-    StepPartRecord, StepRecords,
+    CalculixAnalysisRecord, CalculixBoundaryCondition, QifCharacteristicRecord, QifPlanRecord,
+    QifRecords, QifResultRecord, RequirementRecord, SourceFileProvenance, StepAssemblyPartLink,
+    StepAssemblyRecord, StepPartAttributeRecord, StepPartAttributeValue, StepPartRecord,
+    StepRecords,
 };
 pub use relate_store::{
     canonical_graph_json, canonical_graph_json_bytes, export_relate_graph,
@@ -80,7 +90,11 @@ pub use relate_store::{
 };
 pub use reqif::{parse_reqif_spec_objects, validate_reqif_document};
 pub use step::{parse_step_entities, validate_step_document};
+pub use units::{
+    evaluate_threshold, parse_comparison_op, parse_ucum_unit, ComparisonOp, Dimension, Quantity,
+    Threshold, UcumUnit,
+};
 pub use verdict::{
-    evaluate_requirement_verdict, verdict_for_analysis, AnalysisAnswerRow, PartAnswerRow,
-    RequirementAnswer, RequirementDetails, SourceReference, Verdict,
+    evaluate_requirement_verdict, verdict_for_analysis, verdict_for_quantity, AnalysisAnswerRow,
+    PartAnswerRow, RequirementAnswer, RequirementDetails, SourceReference, Verdict,
 };

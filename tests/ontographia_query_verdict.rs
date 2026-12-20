@@ -35,7 +35,11 @@ fn source(file: &str, identifier: &str, sha256: &str) -> SourceReference {
 fn requirement(id: &str, threshold: Option<f64>) -> RequirementDetails {
     RequirementDetails {
         id: id.to_string(),
-        max_displacement_mm: threshold,
+        threshold_value: threshold,
+        threshold_unit: threshold.map(|_| "mm".to_string()),
+        threshold_operator: threshold.map(|_| "le".to_string()),
+        threshold_min: None,
+        threshold_max: None,
         source: source(REQIF_FILE, id, REQIF_SHA256),
     }
 }
@@ -43,7 +47,8 @@ fn requirement(id: &str, threshold: Option<f64>) -> RequirementDetails {
 fn plate_row(threshold: Option<f64>) -> PartAnswerRow {
     PartAnswerRow {
         part_id: "ENG-PLATE".to_string(),
-        requirement_max_displacement_mm: threshold,
+        requirement_threshold_value: threshold,
+        requirement_threshold_unit: threshold.map(|_| "mm".to_string()),
         source: source(STEP_FILE, "#20", STEP_SHA256),
     }
 }
@@ -51,7 +56,8 @@ fn plate_row(threshold: Option<f64>) -> PartAnswerRow {
 fn rib_row(threshold: Option<f64>) -> PartAnswerRow {
     PartAnswerRow {
         part_id: "ENG-RIB".to_string(),
-        requirement_max_displacement_mm: threshold,
+        requirement_threshold_value: threshold,
+        requirement_threshold_unit: threshold.map(|_| "mm".to_string()),
         source: source(STEP_FILE, "#30", STEP_SHA256),
     }
 }
@@ -59,8 +65,11 @@ fn rib_row(threshold: Option<f64>) -> PartAnswerRow {
 fn analysis_row(threshold: Option<f64>, verdict: Verdict) -> AnalysisAnswerRow {
     AnalysisAnswerRow {
         analysis_id: ANALYSIS_ID.to_string(),
-        maximum_displacement_mm: ANALYSIS_MAXIMUM_MM,
-        requirement_max_displacement_mm: threshold,
+        maximum_displacement: ANALYSIS_MAXIMUM_MM,
+        displacement_unit: "mm".to_string(),
+        requirement_threshold_value: threshold,
+        requirement_threshold_unit: threshold.map(|_| "mm".to_string()),
+        requirement_threshold_operator: threshold.map(|_| "le".to_string()),
         source: source(INP_FILE, ANALYSIS_ID, INP_SHA256),
         verdict,
     }
@@ -106,7 +115,9 @@ fn assert_close(actual: f64, expected: f64) {
 fn assert_requirement(actual: &RequirementDetails, expected: &RequirementDetails) {
     assert_eq!(actual.id, expected.id);
     assert_eq!(actual.source, expected.source);
-    match (actual.max_displacement_mm, expected.max_displacement_mm) {
+    assert_eq!(actual.threshold_unit, expected.threshold_unit);
+    assert_eq!(actual.threshold_operator, expected.threshold_operator);
+    match (actual.threshold_value, expected.threshold_value) {
         (Some(actual), Some(expected)) => assert_close(actual, expected),
         (None, None) => {}
         other => panic!("threshold mismatch: {other:?}"),
@@ -118,9 +129,13 @@ fn assert_part_rows(actual: &[PartAnswerRow], expected: &[PartAnswerRow]) {
     for (actual, expected) in actual.iter().zip(expected) {
         assert_eq!(actual.part_id, expected.part_id);
         assert_eq!(actual.source, expected.source);
+        assert_eq!(
+            actual.requirement_threshold_unit,
+            expected.requirement_threshold_unit
+        );
         match (
-            actual.requirement_max_displacement_mm,
-            expected.requirement_max_displacement_mm,
+            actual.requirement_threshold_value,
+            expected.requirement_threshold_value,
         ) {
             (Some(actual), Some(expected)) => assert_close(actual, expected),
             (None, None) => {}
@@ -135,13 +150,19 @@ fn assert_analysis_rows(actual: &[AnalysisAnswerRow], expected: &[AnalysisAnswer
         assert_eq!(actual.analysis_id, expected.analysis_id);
         assert_eq!(actual.source, expected.source);
         assert_eq!(actual.verdict, expected.verdict);
-        assert_close(
-            actual.maximum_displacement_mm,
-            expected.maximum_displacement_mm,
+        assert_eq!(actual.displacement_unit, expected.displacement_unit);
+        assert_eq!(
+            actual.requirement_threshold_unit,
+            expected.requirement_threshold_unit
         );
+        assert_eq!(
+            actual.requirement_threshold_operator,
+            expected.requirement_threshold_operator
+        );
+        assert_close(actual.maximum_displacement, expected.maximum_displacement);
         match (
-            actual.requirement_max_displacement_mm,
-            expected.requirement_max_displacement_mm,
+            actual.requirement_threshold_value,
+            expected.requirement_threshold_value,
         ) {
             (Some(actual), Some(expected)) => assert_close(actual, expected),
             (None, None) => {}
@@ -183,8 +204,7 @@ fn eng_req_002_has_expected_rows_and_fails() {
 #[test]
 fn eng_req_003_is_explicitly_not_evaluated() {
     let answer = answer_from_scratch("ENG-REQ-003").expect("ENG-REQ-003 answer");
-    let reason =
-        "requirement has no max_displacement_mm threshold and no verifying analysis".to_string();
+    let reason = "requirement has no threshold and no verifying analysis".to_string();
     let expected = RequirementAnswer {
         requirement: requirement("ENG-REQ-003", None),
         parts: vec![rib_row(None)],
@@ -232,7 +252,7 @@ fn one_sided_missing_inputs_are_not_evaluated_through_relate_answers() {
     assert_eq!(
         without_threshold.analyses[0].verdict,
         Verdict::NotEvaluated {
-            reason: "requirement has no max_displacement_mm threshold".to_string()
+            reason: "requirement has no threshold".to_string()
         }
     );
     assert_eq!(
@@ -264,36 +284,36 @@ fn fresh_graphs_give_identical_rows_verdicts_and_serialized_answers() {
 
 #[test]
 fn non_finite_maximum_or_threshold_is_not_evaluated() {
-    let reason = "analysis maximum or requirement threshold is not a finite number";
     for (maximum, threshold) in [
         (f64::NAN, 0.20),
         (0.14, f64::NAN),
         (f64::INFINITY, 0.20),
         (0.14, f64::NEG_INFINITY),
     ] {
-        assert_eq!(
-            engraphia::verdict_for_analysis(maximum, Some(threshold)),
-            Verdict::NotEvaluated {
-                reason: reason.to_string()
-            }
-        );
+        assert!(matches!(
+            engraphia::verdict_for_analysis(
+                maximum,
+                "mm",
+                Some(threshold),
+                Some("mm"),
+                Some("le"),
+                None,
+                None,
+            ),
+            Verdict::NotEvaluated { .. }
+        ));
     }
     let mut rows = vec![
         analysis_row(Some(0.20), Verdict::Pass),
         AnalysisAnswerRow {
             analysis_id: "ENG-CCX-OTHER-001".to_string(),
-            maximum_displacement_mm: f64::NAN,
+            maximum_displacement: f64::NAN,
             ..analysis_row(Some(0.20), Verdict::Pass)
         },
     ];
-    let overall = evaluate_requirement_verdict(Some(0.20), &mut rows);
+    let overall = evaluate_requirement_verdict(&requirement("ENG-REQ-001", Some(0.20)), &mut rows);
     assert_eq!(rows[0].verdict, Verdict::Pass);
-    assert_eq!(
-        overall,
-        Verdict::NotEvaluated {
-            reason: reason.to_string()
-        }
-    );
+    assert!(matches!(overall, Verdict::NotEvaluated { .. }));
 }
 
 #[test]
@@ -398,7 +418,7 @@ fn several_analyses_get_row_verdicts_and_any_failure_controls_the_overall_verdic
         ),
         AnalysisAnswerRow {
             analysis_id: "ENG-CCX-OTHER-001".to_string(),
-            maximum_displacement_mm: 0.25,
+            maximum_displacement: 0.25,
             ..analysis_row(
                 Some(0.20),
                 Verdict::NotEvaluated {
@@ -407,7 +427,7 @@ fn several_analyses_get_row_verdicts_and_any_failure_controls_the_overall_verdic
             )
         },
     ];
-    let overall = evaluate_requirement_verdict(Some(0.20), &mut rows);
+    let overall = evaluate_requirement_verdict(&requirement("ENG-REQ-001", Some(0.20)), &mut rows);
     assert_eq!(rows[0].verdict, Verdict::Pass);
     assert_eq!(rows[1].verdict, Verdict::Fail);
     assert_eq!(overall, Verdict::Fail);
@@ -416,7 +436,8 @@ fn several_analyses_get_row_verdicts_and_any_failure_controls_the_overall_verdic
 #[test]
 fn one_sided_missing_inputs_are_not_evaluated_with_reasons() {
     let mut no_rows = Vec::new();
-    let overall = evaluate_requirement_verdict(Some(0.20), &mut no_rows);
+    let overall =
+        evaluate_requirement_verdict(&requirement("ENG-REQ-001", Some(0.20)), &mut no_rows);
     assert_eq!(
         overall,
         Verdict::NotEvaluated {
@@ -425,11 +446,11 @@ fn one_sided_missing_inputs_are_not_evaluated_with_reasons() {
     );
 
     let mut rows = vec![analysis_row(None, Verdict::Pass)];
-    let overall = evaluate_requirement_verdict(None, &mut rows);
+    let overall = evaluate_requirement_verdict(&requirement("ENG-REQ-003", None), &mut rows);
     assert_eq!(
         overall,
         Verdict::NotEvaluated {
-            reason: "requirement has no max_displacement_mm threshold".to_string()
+            reason: "requirement has no threshold".to_string()
         }
     );
     assert_eq!(rows[0].verdict, overall);

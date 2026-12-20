@@ -78,7 +78,11 @@ pub enum StepPartAttributeValue {
 pub struct RequirementRecord {
     pub identifier: String,
     pub text: String,
-    pub max_displacement_mm: Option<f64>,
+    pub threshold_value: Option<f64>,
+    pub threshold_unit: Option<String>,
+    pub threshold_operator: Option<String>,
+    pub threshold_min: Option<f64>,
+    pub threshold_max: Option<f64>,
     pub source: SourceFileProvenance,
 }
 
@@ -86,8 +90,10 @@ pub struct RequirementRecord {
 pub struct CalculixAnalysisRecord {
     pub analysis_case_id: String,
     pub boundary_conditions: Vec<CalculixBoundaryCondition>,
-    pub maximum_displacement_mm: f64,
-    pub maximum_stress_component_mpa: f64,
+    pub maximum_displacement: f64,
+    pub displacement_unit: String,
+    pub maximum_stress_component: f64,
+    pub stress_unit: String,
     pub analyzed_part_step_product_id: Option<String>,
     pub input_file: SourceFileProvenance,
     pub dat_file: SourceFileProvenance,
@@ -109,6 +115,47 @@ pub enum CalculixBoundaryCondition {
         degree_of_freedom: u64,
         value: f64,
     },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct QifRecords {
+    pub document_qpid: String,
+    pub characteristics: Vec<QifCharacteristicRecord>,
+    pub plans: Vec<QifPlanRecord>,
+    pub results: Vec<QifResultRecord>,
+    pub source: SourceFileProvenance,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct QifCharacteristicRecord {
+    pub id: String,
+    pub qpid: String,
+    pub name: String,
+    pub nominal_value: f64,
+    pub nominal_unit: String,
+    pub lower_tolerance: Option<f64>,
+    pub upper_tolerance: Option<f64>,
+    pub source: SourceFileProvenance,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QifPlanRecord {
+    pub id: String,
+    pub qpid: String,
+    pub name: String,
+    pub characteristic_item_ids: Vec<String>,
+    pub source: SourceFileProvenance,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct QifResultRecord {
+    pub id: String,
+    pub qpid: String,
+    pub characteristic_item_id: String,
+    pub measured_value: f64,
+    pub measured_unit: String,
+    pub reported_status: Option<String>,
+    pub source: SourceFileProvenance,
 }
 
 pub(crate) fn read_text_with_provenance(

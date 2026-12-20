@@ -45,11 +45,18 @@
       "sha256": "9a7f9b4512a93857abf22af5cdb78f24f8e080d31a2bdddde7c8db3ab17fc25a"
     },
     {
+      "path": "samples/qif/bracket_inspection.qif",
+      "format": "QIF (ISO 23952:2020) minimal Plans/Results subset",
+      "source": "self-made",
+      "license": "Apache-2.0",
+      "sha256": "8a5755b9462bdfe888e4edaa142940782d089d75fa062ed88adc0c711f8453eb"
+    },
+    {
       "path": "samples/mapping.json",
       "format": "JSON mapping of join identifiers",
       "source": "self-made",
       "license": "Apache-2.0",
-      "sha256": "91d0266149bdb269eb38af1a63984b5411003e64f1c79f79cc4d5d78b4c8fcff"
+      "sha256": "2d60d6dc4a6bc99b85dac4197de2e4ae1b8a6a20b6614192beec20d2d08f2b55"
     }
   ],
   "calculix_generation": {

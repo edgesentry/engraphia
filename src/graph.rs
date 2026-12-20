@@ -33,7 +33,7 @@ fn comma_joined_nodes(nodes: &[u64]) -> String {
         .join(",")
 }
 
-fn add_node(
+pub(crate) fn add_node(
     nodes: &mut Vec<GraphNode>,
     seen: &mut BTreeSet<(String, String)>,
     node: GraphNode,
@@ -45,7 +45,7 @@ fn add_node(
     Ok(())
 }
 
-fn add_edge(edges: &mut Vec<GraphEdge>, edge: GraphEdge) -> Result<(), String> {
+pub(crate) fn add_edge(edges: &mut Vec<GraphEdge>, edge: GraphEdge) -> Result<(), String> {
     let source_identifier = string_property(&edge.properties, "source_identifier");
     if edges.iter().any(|existing| {
         existing.rel_type == edge.rel_type
@@ -409,8 +409,40 @@ pub fn build_engineering_graph_from_mapping(
         insert_string(&mut properties, "text", requirement.text.clone());
         insert_optional_float(
             &mut properties,
-            "max_displacement_mm",
-            requirement.max_displacement_mm,
+            "threshold_value",
+            requirement_mapping
+                .threshold_value
+                .or(requirement.threshold_value),
+        );
+        insert_optional_string(
+            &mut properties,
+            "threshold_unit",
+            requirement_mapping
+                .threshold_unit
+                .clone()
+                .or_else(|| requirement.threshold_unit.clone()),
+        );
+        insert_optional_string(
+            &mut properties,
+            "threshold_operator",
+            requirement_mapping
+                .threshold_operator
+                .clone()
+                .or_else(|| requirement.threshold_operator.clone()),
+        );
+        insert_optional_float(
+            &mut properties,
+            "threshold_min",
+            requirement_mapping
+                .threshold_min
+                .or(requirement.threshold_min),
+        );
+        insert_optional_float(
+            &mut properties,
+            "threshold_max",
+            requirement_mapping
+                .threshold_max
+                .or(requirement.threshold_max),
         );
         insert_provenance(
             &mut properties,
@@ -454,14 +486,20 @@ pub fn build_engineering_graph_from_mapping(
         );
         insert_float(
             &mut properties,
-            "maximum_displacement_mm",
-            analysis.maximum_displacement_mm,
+            "maximum_displacement",
+            analysis.maximum_displacement,
+        );
+        insert_string(
+            &mut properties,
+            "displacement_unit",
+            analysis.displacement_unit.clone(),
         );
         insert_float(
             &mut properties,
-            "maximum_stress_component_mpa",
-            analysis.maximum_stress_component_mpa,
+            "maximum_stress_component",
+            analysis.maximum_stress_component,
         );
+        insert_string(&mut properties, "stress_unit", analysis.stress_unit.clone());
         insert_string(
             &mut properties,
             "input_file",
@@ -646,6 +684,15 @@ pub fn build_engineering_graph_from_mapping(
         }
         add_edge(&mut edges, verification)?;
     }
+
+    crate::graph_qif::append_qif_graph(
+        base_dir,
+        mapping,
+        mapping_source,
+        &mut nodes,
+        &mut edges,
+        &mut seen_nodes,
+    )?;
 
     let mut graph = EngineeringGraph {
         nodes,

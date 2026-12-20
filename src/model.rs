@@ -35,6 +35,8 @@ pub struct Mapping {
     pub analyses: Vec<AnalysisMapping>,
     pub requirement_applies_to_part: Vec<RequirementPartLink>,
     pub analysis_verifies_requirement: Vec<AnalysisRequirementLink>,
+    #[serde(default)]
+    pub inspection_links: Vec<InspectionLink>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -44,6 +46,8 @@ pub struct MappingFiles {
     pub calculix_input: String,
     pub calculix_result_dat: String,
     pub calculix_result_frd: String,
+    #[serde(default)]
+    pub qif: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -69,6 +73,12 @@ pub struct RequirementMapping {
     pub threshold_attribute: Option<String>,
     pub threshold_value: Option<f64>,
     pub threshold_unit: Option<String>,
+    #[serde(default)]
+    pub threshold_operator: Option<String>,
+    #[serde(default)]
+    pub threshold_min: Option<f64>,
+    #[serde(default)]
+    pub threshold_max: Option<f64>,
     pub comparison: Option<String>,
 }
 
@@ -83,8 +93,14 @@ pub struct AnalysisMapping {
     pub metric_source_file: String,
     pub metric_block: String,
     pub displacement_unit: String,
+    #[serde(default = "default_stress_unit")]
+    pub stress_unit: String,
     pub boundary_conditions: BTreeMap<String, String>,
     pub expected_max_displacement_magnitude_mm: f64,
+}
+
+fn default_stress_unit() -> String {
+    "MPa".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -96,6 +112,16 @@ pub struct RequirementPartLink {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AnalysisRequirementLink {
     pub analysis_case_id: String,
+    pub reqif_spec_object_identifier: String,
+    pub expected_verdict: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct InspectionLink {
+    pub qif_result_qpid: String,
+    pub qif_plan_qpid: String,
+    pub qif_characteristic_qpid: String,
+    pub step_product_id: String,
     pub reqif_spec_object_identifier: String,
     pub expected_verdict: String,
 }
@@ -148,9 +174,12 @@ impl TipDisplacement {
 pub struct AnalysisEvaluation {
     pub analysis_case_id: String,
     pub reqif_spec_object_identifier: String,
-    pub maximum_magnitude_mm: f64,
+    pub measured_value: f64,
+    pub measured_unit: String,
     pub expected_maximum_magnitude_mm: f64,
-    pub threshold_mm: f64,
+    pub threshold_value: f64,
+    pub threshold_unit: String,
+    pub threshold_operator: String,
     pub actual_verdict: String,
     pub expected_verdict: String,
 }

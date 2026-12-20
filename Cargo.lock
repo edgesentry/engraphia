@@ -247,6 +247,7 @@ version = "0.1.0"
 dependencies = [
  "ontographia-adapters",
  "ontographia-core",
+ "quick-xml",
  "relate",
  "reqrs",
  "rio_api",

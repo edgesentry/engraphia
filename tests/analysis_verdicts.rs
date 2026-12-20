@@ -39,14 +39,18 @@ fn one_requirement_passes_and_one_fails() {
         .iter()
         .find(|evaluation| evaluation.reqif_spec_object_identifier == "ENG-REQ-001")
         .expect("ENG-REQ-001 evaluation should exist");
-    assert_eq!(first.threshold_mm, 0.2);
+    assert_eq!(first.threshold_value, 0.2);
+    assert_eq!(first.threshold_unit, "mm");
+    assert_eq!(first.threshold_operator, "le");
     assert_eq!(first.actual_verdict, "pass");
     assert_eq!(first.expected_verdict, "pass");
     let second = evaluations
         .iter()
         .find(|evaluation| evaluation.reqif_spec_object_identifier == "ENG-REQ-002")
         .expect("ENG-REQ-002 evaluation should exist");
-    assert_eq!(second.threshold_mm, 0.1);
+    assert_eq!(second.threshold_value, 0.1);
+    assert_eq!(second.threshold_unit, "mm");
+    assert_eq!(second.threshold_operator, "le");
     assert_eq!(second.actual_verdict, "fail");
     assert_eq!(second.expected_verdict, "fail");
     assert_eq!(
@@ -66,7 +70,7 @@ fn one_requirement_passes_and_one_fails() {
     for evaluation in evaluations {
         assert!(
             within_relative_tolerance(
-                evaluation.maximum_magnitude_mm,
+                evaluation.measured_value,
                 EXPECTED_MAXIMUM,
                 RELATIVE_TOLERANCE
             ),

@@ -86,7 +86,11 @@ pub fn parse_reqif_records(
         records.push(RequirementRecord {
             identifier,
             text,
-            max_displacement_mm: threshold,
+            threshold_value: threshold,
+            threshold_unit: None,
+            threshold_operator: None,
+            threshold_min: None,
+            threshold_max: None,
             source: source.clone(),
         });
     }

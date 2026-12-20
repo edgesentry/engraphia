@@ -325,7 +325,7 @@ fn eng_req_003_provenance_parses_and_links_the_not_evaluated_answer() {
     assert_sample_requirement(
         "ENG-REQ-003",
         "not_evaluated",
-        Some("requirement has no max_displacement_mm threshold and no verifying analysis"),
+        Some("requirement has no threshold and no verifying analysis"),
     );
 }
 
@@ -335,18 +335,26 @@ fn node_and_file_iris_use_priora_percent_encoding_and_literals_are_escaped() {
     let answer = RequirementAnswer {
         requirement: RequirementDetails {
             id: "REQ/ strange #1".to_string(),
-            max_displacement_mm: Some(1.0),
+            threshold_value: Some(1.0),
+            threshold_unit: Some("mm".to_string()),
+            threshold_operator: Some("le".to_string()),
+            threshold_min: None,
+            threshold_max: None,
             source: weird_source.clone(),
         },
         parts: vec![PartAnswerRow {
             part_id: "PART/ odd one".to_string(),
-            requirement_max_displacement_mm: Some(1.0),
+            requirement_threshold_value: Some(1.0),
+            requirement_threshold_unit: Some("mm".to_string()),
             source: weird_source.clone(),
         }],
         analyses: vec![AnalysisAnswerRow {
             analysis_id: "ANALYSIS/ odd one".to_string(),
-            maximum_displacement_mm: 0.5,
-            requirement_max_displacement_mm: Some(1.0),
+            maximum_displacement: 0.5,
+            displacement_unit: "mm".to_string(),
+            requirement_threshold_value: Some(1.0),
+            requirement_threshold_unit: Some("mm".to_string()),
+            requirement_threshold_operator: Some("le".to_string()),
             source: weird_source,
             verdict: Verdict::Pass,
         }],

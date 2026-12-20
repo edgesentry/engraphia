@@ -610,32 +610,40 @@ fn maximum_stress_component(dat_text: &str) -> Result<f64, String> {
     }
 }
 
-fn analyzed_part_from_mapping(
+fn analyzed_metadata_from_mapping(
     base_dir: &Path,
     mapping_path: Option<&str>,
     analysis_case_id: &str,
-) -> Result<(Option<String>, Option<SourceFileProvenance>), String> {
+) -> Result<(Option<String>, String, String, Option<SourceFileProvenance>), String> {
     let Some(relative_path) = mapping_path else {
-        return Ok((None, None));
+        return Ok((None, "mm".to_string(), "MPa".to_string(), None));
     };
     let (text, source) = read_text_with_provenance(base_dir, relative_path)?;
     let value: Value = serde_json::from_str(&text)
         .map_err(|error| format!("cannot parse mapping {relative_path}: {error}"))?;
-    let part = value
+    let entry = value
         .get("analyses")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
-        .filter(|analysis| {
+        .find(|analysis| {
             analysis.get("analysis_case_id").and_then(Value::as_str) == Some(analysis_case_id)
-        })
-        .find_map(|analysis| {
-            analysis
-                .get("analyzed_part_step_product_id")
-                .and_then(Value::as_str)
-                .map(str::to_string)
         });
-    Ok((part, Some(source)))
+    let part = entry.and_then(|analysis| {
+        analysis
+            .get("analyzed_part_step_product_id")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    });
+    let disp_unit = entry
+        .and_then(|analysis| analysis.get("displacement_unit").and_then(Value::as_str))
+        .unwrap_or("mm")
+        .to_string();
+    let stress_unit = entry
+        .and_then(|analysis| analysis.get("stress_unit").and_then(Value::as_str))
+        .unwrap_or("MPa")
+        .to_string();
+    Ok((part, disp_unit, stress_unit, Some(source)))
 }
 
 pub fn parse_calculix_analysis(
@@ -657,9 +665,9 @@ pub fn parse_calculix_analysis(
     validate_tip_displacement_rows(&dat_text).map_err(|error| format!("{dat_path}: {error}"))?;
     validate_dat_completeness(&dat_text, &input_facts)
         .map_err(|error| format!("{dat_path}: {error}"))?;
-    let maximum_displacement_mm = maximum_tip_displacement_magnitude(&dat_text)
+    let maximum_displacement = maximum_tip_displacement_magnitude(&dat_text)
         .map_err(|error| format!("{dat_path}: {error}"))?;
-    let maximum_stress_component_mpa =
+    let maximum_stress_component =
         maximum_stress_component(&dat_text).map_err(|error| format!("{dat_path}: {error}"))?;
 
     let (frd_text, frd_file) = read_text_with_provenance(base_dir, frd_path)?;
@@ -670,13 +678,19 @@ pub fn parse_calculix_analysis(
         ));
     }
 
-    let (analyzed_part_step_product_id, mapping_file) =
-        analyzed_part_from_mapping(base_dir, mapping_path, &input_case_id)?;
+    let (analyzed_part_step_product_id, displacement_unit, stress_unit, mapping_file) =
+        analyzed_metadata_from_mapping(base_dir, mapping_path, &input_case_id)?;
+    crate::units::parse_ucum_unit(&displacement_unit)
+        .map_err(|error| format!("{input_path}: invalid displacement_unit: {error}"))?;
+    crate::units::parse_ucum_unit(&stress_unit)
+        .map_err(|error| format!("{input_path}: invalid stress_unit: {error}"))?;
     Ok(CalculixAnalysisRecord {
         analysis_case_id: input_case_id,
         boundary_conditions: input_facts.boundary_conditions,
-        maximum_displacement_mm,
-        maximum_stress_component_mpa,
+        maximum_displacement,
+        displacement_unit,
+        maximum_stress_component,
+        stress_unit,
         analyzed_part_step_product_id,
         input_file,
         dat_file,
