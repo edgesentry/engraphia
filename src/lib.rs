@@ -4,6 +4,10 @@ mod io;
 mod manifest;
 mod mapping;
 mod model;
+mod parse_calculix;
+mod parse_reqif;
+mod parse_step;
+mod records;
 mod reqif;
 mod step;
 
@@ -23,6 +27,14 @@ pub use model::{
     AnalysisEvaluation, AnalysisMapping, AnalysisRequirementLink, AssemblyMapping, Manifest,
     ManifestFile, Mapping, MappingFiles, PartMapping, ReqIfRealValue, ReqIfSpecObject,
     ReqIfStringValue, RequirementMapping, RequirementPartLink, StepEntity, TipDisplacement,
+};
+pub use parse_calculix::parse_calculix_analysis;
+pub use parse_reqif::parse_reqif_records;
+pub use parse_step::parse_step_records;
+pub use records::{
+    CalculixAnalysisRecord, CalculixBoundaryCondition, RequirementRecord, SourceFileProvenance,
+    StepAssemblyPartLink, StepAssemblyRecord, StepPartAttributeRecord, StepPartAttributeValue,
+    StepPartRecord, StepRecords,
 };
 pub use reqif::{parse_reqif_spec_objects, validate_reqif_document};
 pub use step::{parse_step_entities, validate_step_document};
