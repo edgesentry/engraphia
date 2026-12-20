@@ -45,45 +45,64 @@ fn add_node(
     Ok(())
 }
 
-fn edge_source_identifier(edge: &GraphEdge) -> &str {
-    string_property(&edge.properties, "source_identifier").unwrap_or("")
-}
-
 fn add_edge(edges: &mut Vec<GraphEdge>, edge: GraphEdge) -> Result<(), String> {
-    let source_identifier = edge_source_identifier(&edge).to_string();
+    let source_identifier = string_property(&edge.properties, "source_identifier");
     if edges.iter().any(|existing| {
         existing.rel_type == edge.rel_type
+            && existing.from_label == edge.from_label
             && existing.from_id == edge.from_id
+            && existing.to_label == edge.to_label
             && existing.to_id == edge.to_id
-            && edge_source_identifier(existing) == source_identifier
+            && string_property(&existing.properties, "source_identifier") == source_identifier
     }) {
         return Err(format!(
-            "duplicate graph edge {}:{}->{} ({})",
-            edge.rel_type, edge.from_id, edge.to_id, source_identifier
+            "duplicate graph edge {}:{}:{}->{}:{} ({})",
+            edge.rel_type,
+            edge.from_label,
+            edge.from_id,
+            edge.to_label,
+            edge.to_id,
+            source_identifier.unwrap_or("<missing>")
         ));
     }
     edges.push(edge);
     Ok(())
 }
 
+pub(crate) fn sort_edges(edges: &mut [GraphEdge]) {
+    edges.sort_by(|left, right| {
+        let left_props = serde_json::to_string(&left.properties).unwrap_or_default();
+        let right_props = serde_json::to_string(&right.properties).unwrap_or_default();
+        (
+            &left.from_label,
+            &left.from_id,
+            &left.rel_type,
+            &left.to_label,
+            &left.to_id,
+            string_property(&left.properties, "source_file"),
+            string_property(&left.properties, "source_identifier"),
+            string_property(&left.properties, "source_sha256"),
+            left_props,
+        )
+            .cmp(&(
+                &right.from_label,
+                &right.from_id,
+                &right.rel_type,
+                &right.to_label,
+                &right.to_id,
+                string_property(&right.properties, "source_file"),
+                string_property(&right.properties, "source_identifier"),
+                string_property(&right.properties, "source_sha256"),
+                right_props,
+            ))
+    });
+}
+
 fn sort_graph(graph: &mut EngineeringGraph) {
     graph
         .nodes
         .sort_by(|left, right| (&left.label, &left.id).cmp(&(&right.label, &right.id)));
-    graph.edges.sort_by(|left, right| {
-        (
-            &left.from_id,
-            &left.rel_type,
-            &left.to_id,
-            string_property(&left.properties, "source_identifier"),
-        )
-            .cmp(&(
-                &right.from_id,
-                &right.rel_type,
-                &right.to_id,
-                string_property(&right.properties, "source_identifier"),
-            ))
-    });
+    sort_edges(&mut graph.edges);
     for values in [
         &mut graph.unlinked.requirements_without_part,
         &mut graph.unlinked.requirements_without_verifying_analysis,

@@ -1,4 +1,4 @@
-use crate::graph::compute_unlinked;
+use crate::graph::{compute_unlinked, sort_edges};
 use crate::graph_types::{
     string_property, validate_graph_against_ontology, EngineeringGraph, GraphEdge, GraphNode,
     GraphProperties, GraphScalar, UnlinkedReport,
@@ -184,7 +184,7 @@ fn load_edges(conn: &mut Connection, edges: &[GraphEdge]) -> Result<(), String> 
         let to_label = quote_identifier(&edge.to_label)?;
         let rel_type = quote_identifier(&edge.rel_type)?;
         let cypher = format!(
-            "MATCH (a:{from_label} {{id: $from_id}}), (b:{to_label} {{id: $to_id}}) CREATE (a)-[r:{rel_type}]->(b) SET r = $properties"
+            "MATCH (a:{from_label} {{id: $from_id}}), (b:{to_label} {{id: $to_id}}) CREATE (a)-[r:{rel_type}]->(b) SET r = $properties RETURN r"
         );
         let mut params = BTreeMap::new();
         params.insert(
@@ -199,12 +199,21 @@ fn load_edges(conn: &mut Connection, edges: &[GraphEdge]) -> Result<(), String> 
             "properties".to_string(),
             properties_to_relate(&edge.properties),
         );
-        conn.query_with_params(&cypher, params).map_err(|error| {
+        let result = conn.query_with_params(&cypher, params).map_err(|error| {
             format!(
                 "cannot create Relate edge {}:{}->{}: {error}",
                 edge.rel_type, edge.from_id, edge.to_id
             )
         })?;
+        if result.rows.len() != 1 {
+            return Err(format!(
+                "Relate edge {}:{}->{} created {} edges instead of 1",
+                edge.rel_type,
+                edge.from_id,
+                edge.to_id,
+                result.rows.len()
+            ));
+        }
     }
     Ok(())
 }
@@ -282,20 +291,7 @@ pub fn export_relate_graph(database: &Database) -> Result<EngineeringGraph, Stri
             properties,
         });
     }
-    edges.sort_by(|left, right| {
-        (
-            &left.from_id,
-            &left.rel_type,
-            &left.to_id,
-            string_property(&left.properties, "source_identifier"),
-        )
-            .cmp(&(
-                &right.from_id,
-                &right.rel_type,
-                &right.to_id,
-                string_property(&right.properties, "source_identifier"),
-            ))
-    });
+    sort_edges(&mut edges);
 
     let mut graph = EngineeringGraph {
         nodes,

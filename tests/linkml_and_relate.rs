@@ -259,6 +259,10 @@ fn unlinked_cases_are_reported_and_never_guessed() {
         modified_graph.unlinked.analyses_without_analyzed_part,
         vec!["ENG-CCX-PLATE-STATIC-001"]
     );
+    assert!(modified_graph
+        .unlinked
+        .analyses_without_verified_requirement
+        .is_empty());
 
     let db = load_graph_into_relate(&modified_graph, &ontology)
         .expect("modified graph should load into Relate");
