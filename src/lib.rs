@@ -1,5 +1,7 @@
 mod calculix;
 mod common;
+mod eval;
+mod eval_runner;
 mod graph;
 mod graph_priora;
 mod graph_qif;
@@ -32,6 +34,18 @@ pub const RELATIVE_TOLERANCE: f64 = 1e-12;
 pub use calculix::{
     evaluate_analysis_verdicts, maximum_tip_displacement_magnitude, parse_tip_displacements,
     validate_analysis_results, within_relative_tolerance,
+};
+pub use eval::{
+    estimate_tokens, is_valid_sha256_hex, load_eval_suite, render_summary_markdown, score_case,
+    score_predictions, validate_eval_suite, CaseScore, CategoryMetrics, EvalCase, EvalPrediction,
+    EvalPrioraRef, EvalProvenance, EvalQuerySpec, EvalSuite, EvalSummary, EvalTokenUsage,
+    EvalVerdict, GitCommits, EVAL_CATEGORIES, EVAL_DATASETS, EVAL_QUESTIONS_PATH,
+    TOKEN_ESTIMATOR_ID,
+};
+pub use eval_runner::{
+    export_baseline_raw_files_prompts, export_baseline_text2cypher_prompts, read_predictions_jsonl,
+    resolve_git_commits, run_integrated_eval, write_jsonl, ExportedPromptRecord,
+    BASELINE_RAW_FILES, BASELINE_TEXT2CYPHER,
 };
 pub use graph::{
     build_engineering_graph, build_engineering_graph_from_mapping,
