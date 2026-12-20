@@ -27,6 +27,7 @@ Options:
                           overrides --prov-o and --prov-only stdout modes
   --prov-joined-out <path>
                           Write joined PROV-O Turtle to a file
+  -V, --version           Print version
   -h, --help              Print this help
 ";
 
@@ -46,6 +47,12 @@ struct CliArgs {
     prov_joined_out: Option<PathBuf>,
 }
 
+enum CliAction {
+    Help,
+    Version,
+    Run(Box<CliArgs>),
+}
+
 fn value_after(args: &[String], index: &mut usize, flag: &str) -> Result<String, String> {
     *index += 1;
     let value = args
@@ -57,7 +64,7 @@ fn value_after(args: &[String], index: &mut usize, flag: &str) -> Result<String,
     Ok(value.clone())
 }
 
-fn parse_args(args: &[String]) -> Result<Option<CliArgs>, String> {
+fn parse_args(args: &[String]) -> Result<CliAction, String> {
     let mut samples_dir = None;
     let mut intents_dir = None;
     let mut requirement = None;
@@ -116,7 +123,8 @@ fn parse_args(args: &[String]) -> Result<Option<CliArgs>, String> {
                     "--prov-joined-out",
                 )?))
             }
-            "--help" | "-h" => return Ok(None),
+            "--version" | "-V" => return Ok(CliAction::Version),
+            "--help" | "-h" => return Ok(CliAction::Help),
             unknown if unknown.starts_with('-') => return Err(format!("unknown option {unknown}")),
             positional => return Err(format!("unexpected positional argument {positional}")),
         }
@@ -142,7 +150,7 @@ fn parse_args(args: &[String]) -> Result<Option<CliArgs>, String> {
         return Err("--snapshot-id must not be empty".to_string());
     }
 
-    Ok(Some(CliArgs {
+    Ok(CliAction::Run(Box::new(CliArgs {
         samples_dir: samples_dir.expect("required option was checked"),
         intents_dir: intents_dir.expect("required option was checked"),
         requirement,
@@ -155,7 +163,7 @@ fn parse_args(args: &[String]) -> Result<Option<CliArgs>, String> {
         prov_only,
         prov_joined,
         prov_joined_out,
-    }))
+    })))
 }
 
 fn canonical_directory(path: &Path, flag: &str) -> Result<PathBuf, String> {
@@ -341,12 +349,16 @@ fn execute(args: CliArgs) -> Result<(), String> {
 
 pub fn run(args: &[String]) -> Result<i32, String> {
     match parse_args(args)? {
-        None => {
+        CliAction::Help => {
             print!("{USAGE}");
             Ok(0)
         }
-        Some(args) => {
-            execute(args)?;
+        CliAction::Version => {
+            println!("engraphia {}", env!("CARGO_PKG_VERSION"));
+            Ok(0)
+        }
+        CliAction::Run(args) => {
+            execute(*args)?;
             Ok(0)
         }
     }
