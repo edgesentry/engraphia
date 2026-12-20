@@ -249,6 +249,8 @@ dependencies = [
  "ontographia-core",
  "relate",
  "reqrs",
+ "rio_api",
+ "rio_turtle",
  "ruststep",
  "serde",
  "serde_json",

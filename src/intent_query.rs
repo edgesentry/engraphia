@@ -407,36 +407,22 @@ fn sort_analyses(rows: &mut [AnalysisAnswerRow]) {
     });
 }
 
-pub fn answer_requirement_question(
+fn answer_with_compiled_queries(
     database: &Database,
     requirement_id: &str,
+    requirement_query: &CompiledIntentQuery,
+    parts_query: &CompiledIntentQuery,
+    analyses_query: &CompiledIntentQuery,
 ) -> Result<RequirementAnswer, String> {
-    let ontology = load_engineering_ontology()?;
-    let requirement_query = compile_committed_intent_with_ontology(
-        REQUIREMENT_BY_ID_INTENT_PATH,
-        &ontology,
-        requirement_id,
-    )?;
-    let parts_query = compile_committed_intent_with_ontology(
-        PARTS_FOR_REQUIREMENT_INTENT_PATH,
-        &ontology,
-        requirement_id,
-    )?;
-    let analyses_query = compile_committed_intent_with_ontology(
-        ANALYSES_VERIFYING_REQUIREMENT_INTENT_PATH,
-        &ontology,
-        requirement_id,
-    )?;
-
     let mut conn = database
         .connect()
         .map_err(|error| format!("cannot connect to Relate database: {error}"))?;
 
-    let requirement_result = execute_compiled(&mut conn, &requirement_query)?;
+    let requirement_result = execute_compiled(&mut conn, requirement_query)?;
     expect_columns(
         &requirement_result,
         &REQUIREMENT_COLUMNS,
-        REQUIREMENT_BY_ID_INTENT_PATH,
+        &requirement_query.intent_path,
     )?;
     if requirement_result.rows.is_empty() {
         return Err(format!("unknown requirement id {requirement_id}"));
@@ -449,12 +435,8 @@ pub fn answer_requirement_question(
     }
     let requirement = decode_requirement_row(&requirement_result.rows[0])?;
 
-    let part_result = execute_compiled(&mut conn, &parts_query)?;
-    expect_columns(
-        &part_result,
-        &PART_COLUMNS,
-        PARTS_FOR_REQUIREMENT_INTENT_PATH,
-    )?;
+    let part_result = execute_compiled(&mut conn, parts_query)?;
+    expect_columns(&part_result, &PART_COLUMNS, &parts_query.intent_path)?;
     let mut parts = part_result
         .rows
         .iter()
@@ -462,11 +444,11 @@ pub fn answer_requirement_question(
         .collect::<Result<Vec<_>, String>>()?;
     sort_parts(&mut parts);
 
-    let analysis_result = execute_compiled(&mut conn, &analyses_query)?;
+    let analysis_result = execute_compiled(&mut conn, analyses_query)?;
     expect_columns(
         &analysis_result,
         &ANALYSIS_COLUMNS,
-        ANALYSES_VERIFYING_REQUIREMENT_INTENT_PATH,
+        &analyses_query.intent_path,
     )?;
     let mut analyses = analysis_result
         .rows
@@ -483,4 +465,47 @@ pub fn answer_requirement_question(
         analyses,
         overall_verdict,
     })
+}
+
+pub fn answer_requirement_question_with_intents_dir(
+    database: &Database,
+    ontology: &CanonicalOntology,
+    intents_dir: &Path,
+    requirement_id: &str,
+) -> Result<RequirementAnswer, String> {
+    let requirement_query = compile_intent_file_with_ontology(
+        intents_dir.join("requirement_by_id.json"),
+        ontology,
+        requirement_id,
+    )?;
+    let parts_query = compile_intent_file_with_ontology(
+        intents_dir.join("parts_for_requirement.json"),
+        ontology,
+        requirement_id,
+    )?;
+    let analyses_query = compile_intent_file_with_ontology(
+        intents_dir.join("analyses_verifying_requirement.json"),
+        ontology,
+        requirement_id,
+    )?;
+    answer_with_compiled_queries(
+        database,
+        requirement_id,
+        &requirement_query,
+        &parts_query,
+        &analyses_query,
+    )
+}
+
+pub fn answer_requirement_question(
+    database: &Database,
+    requirement_id: &str,
+) -> Result<RequirementAnswer, String> {
+    let ontology = load_engineering_ontology()?;
+    answer_requirement_question_with_intents_dir(
+        database,
+        &ontology,
+        &manifest_path("intents"),
+        requirement_id,
+    )
 }
