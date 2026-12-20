@@ -1,0 +1,155 @@
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Manifest {
+    pub manifest_version: u64,
+    pub license: String,
+    pub mapping_file: String,
+    pub files: Vec<ManifestFile>,
+    pub calculix_generation: Option<Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ManifestFile {
+    pub path: String,
+    pub format: String,
+    pub source: String,
+    pub license: String,
+    pub sha256: String,
+    pub generated_by: Option<String>,
+    pub calculix_version: Option<String>,
+    pub generated_from: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Mapping {
+    pub source: String,
+    pub license: String,
+    pub description: String,
+    pub files: MappingFiles,
+    pub assembly: AssemblyMapping,
+    pub parts: Vec<PartMapping>,
+    pub requirements: Vec<RequirementMapping>,
+    pub analyses: Vec<AnalysisMapping>,
+    pub requirement_applies_to_part: Vec<RequirementPartLink>,
+    pub analysis_verifies_requirement: Vec<AnalysisRequirementLink>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MappingFiles {
+    pub step: String,
+    pub reqif: String,
+    pub calculix_input: String,
+    pub calculix_result_dat: String,
+    pub calculix_result_frd: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AssemblyMapping {
+    pub step_product_id: String,
+    pub step_product_entity: String,
+    pub step_product_definition_entity: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PartMapping {
+    pub step_product_id: String,
+    pub step_product_entity: String,
+    pub step_product_definition_entity: String,
+    pub step_assembly_usage_entity: String,
+    pub material: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RequirementMapping {
+    pub reqif_spec_object_identifier: String,
+    pub text_attribute: String,
+    pub threshold_attribute: Option<String>,
+    pub threshold_value: Option<f64>,
+    pub threshold_unit: Option<String>,
+    pub comparison: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AnalysisMapping {
+    pub analysis_case_id: String,
+    pub input_file: String,
+    pub result_files: Vec<String>,
+    pub analyzed_part_step_product_id: String,
+    pub metric: String,
+    pub metric_source_file: String,
+    pub metric_block: String,
+    pub displacement_unit: String,
+    pub boundary_conditions: BTreeMap<String, String>,
+    pub expected_max_displacement_magnitude_mm: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RequirementPartLink {
+    pub reqif_spec_object_identifier: String,
+    pub step_product_id: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AnalysisRequirementLink {
+    pub analysis_case_id: String,
+    pub reqif_spec_object_identifier: String,
+    pub expected_verdict: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StepEntity {
+    pub instance_name: String,
+    pub kind: String,
+    pub arguments: Vec<String>,
+    pub line: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReqIfStringValue {
+    pub value: String,
+    pub definition_ref: String,
+    pub definition_name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReqIfRealValue {
+    pub text: String,
+    pub numeric_value: Option<f64>,
+    pub definition_ref: String,
+    pub definition_name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReqIfSpecObject {
+    pub identifier: String,
+    pub string_values: Vec<ReqIfStringValue>,
+    pub real_values: Vec<ReqIfRealValue>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TipDisplacement {
+    pub node: u64,
+    pub vx: f64,
+    pub vy: f64,
+    pub vz: f64,
+}
+
+impl TipDisplacement {
+    pub fn magnitude(self) -> f64 {
+        (self.vx * self.vx + self.vy * self.vy + self.vz * self.vz).sqrt()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnalysisEvaluation {
+    pub analysis_case_id: String,
+    pub reqif_spec_object_identifier: String,
+    pub maximum_magnitude_mm: f64,
+    pub expected_maximum_magnitude_mm: f64,
+    pub threshold_mm: f64,
+    pub actual_verdict: String,
+    pub expected_verdict: String,
+}

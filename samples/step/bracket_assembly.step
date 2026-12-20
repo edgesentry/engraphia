@@ -1,0 +1,52 @@
+ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('engraphia self-made minimal AP242 assembly: bracket assembly with plate and rib'),'2;1');
+FILE_NAME('bracket_assembly.step','2026-12-20T00:00:00',('EdgeSentry'),('EdgeSentry'),'engraphia hand-written sample','engraphia','');
+FILE_SCHEMA(('AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF { 1 0 10303 442 1 1 4 }'));
+ENDSEC;
+DATA;
+/* Application context */
+#1=APPLICATION_CONTEXT('managed model based 3d engineering');
+#2=APPLICATION_PROTOCOL_DEFINITION('international standard','ap242_managed_model_based_3d_engineering',2014,#1);
+#3=PRODUCT_CONTEXT('',#1,'mechanical');
+#4=PRODUCT_DEFINITION_CONTEXT('part definition',#1,'design');
+
+/* Parent assembly: ENG-BRACKET-ASSY */
+#10=PRODUCT('ENG-BRACKET-ASSY','Bracket assembly','Self-made parent assembly of plate and rib',(#3));
+#11=PRODUCT_DEFINITION_FORMATION('1','',#10);
+#12=PRODUCT_DEFINITION('design','',#11,#4);
+
+/* Part: ENG-PLATE */
+#20=PRODUCT('ENG-PLATE','Plate','Self-made cantilever plate, 100 x 10 x 5 mm',(#3));
+#21=PRODUCT_DEFINITION_FORMATION('1','',#20);
+#22=PRODUCT_DEFINITION('design','',#21,#4);
+
+/* Part: ENG-RIB */
+#30=PRODUCT('ENG-RIB','Rib','Self-made stiffening rib',(#3));
+#31=PRODUCT_DEFINITION_FORMATION('1','',#30);
+#32=PRODUCT_DEFINITION('design','',#31,#4);
+
+/* Assembly structure */
+#40=NEXT_ASSEMBLY_USAGE_OCCURRENCE('1','plate occurrence','plate in bracket assembly',#12,#22,$);
+#41=NEXT_ASSEMBLY_USAGE_OCCURRENCE('2','rib occurrence','rib in bracket assembly',#12,#32,$);
+
+/* Part attributes: material */
+#50=PROPERTY_DEFINITION('material','material of the plate',#22);
+#51=DESCRIPTIVE_REPRESENTATION_ITEM('material','steel');
+#52=REPRESENTATION('material',(#51),#2);
+#53=PROPERTY_DEFINITION_REPRESENTATION(#50,#52);
+#54=PROPERTY_DEFINITION('material','material of the rib',#32);
+#55=DESCRIPTIVE_REPRESENTATION_ITEM('material','steel');
+#56=REPRESENTATION('material',(#55),#2);
+#57=PROPERTY_DEFINITION_REPRESENTATION(#54,#56);
+
+/* Part attributes: plate dimensions in mm */
+#60=PROPERTY_DEFINITION('dimensions','nominal dimensions of the plate in mm',#22);
+#61=LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(100.),#70);
+#62=LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(10.),#70);
+#63=LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(5.),#70);
+#64=REPRESENTATION('dimensions',(#61,#62,#63),#2);
+#65=PROPERTY_DEFINITION_REPRESENTATION(#60,#64);
+#70=(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.));
+ENDSEC;
+END-ISO-10303-21;

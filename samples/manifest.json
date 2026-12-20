@@ -1,0 +1,74 @@
+{
+  "manifest_version": 1,
+  "license": "Apache-2.0",
+  "mapping_file": "samples/mapping.json",
+  "files": [
+    {
+      "path": "samples/step/bracket_assembly.step",
+      "format": "STEP AP242 (ISO 10303-21)",
+      "source": "self-made",
+      "license": "Apache-2.0",
+      "sha256": "edbd12ac492657618c92bf0500df106c7c43a22575e3e4cc1bded4f3d076e1b1"
+    },
+    {
+      "path": "samples/reqif/bracket_requirements.reqif",
+      "format": "ReqIF 1.0",
+      "source": "self-made",
+      "license": "Apache-2.0",
+      "sha256": "03b5bf6feeb6479ae3aafce136821f68750050d12abab8c109585ac4231f7106"
+    },
+    {
+      "path": "samples/calculix/plate.inp",
+      "format": "CalculiX input deck",
+      "source": "self-made",
+      "license": "Apache-2.0",
+      "sha256": "cca70dc6b21b2f381ea718391a3bbc4bdfeebc3a1ea584599e15c250e8265bf0"
+    },
+    {
+      "path": "samples/calculix/plate.dat",
+      "format": "CalculiX printed results (.dat)",
+      "source": "self-generated",
+      "generated_by": "CalculiX",
+      "calculix_version": "2.24",
+      "generated_from": "samples/calculix/plate.inp",
+      "license": "Apache-2.0",
+      "sha256": "a3222dced6df021c12d719999f8a8226abcf286eebfefe3a30b496092e684366"
+    },
+    {
+      "path": "samples/calculix/plate.frd",
+      "format": "CalculiX results (.frd)",
+      "source": "self-generated",
+      "generated_by": "CalculiX",
+      "calculix_version": "2.24",
+      "generated_from": "samples/calculix/plate.inp",
+      "license": "Apache-2.0",
+      "sha256": "9a7f9b4512a93857abf22af5cdb78f24f8e080d31a2bdddde7c8db3ab17fc25a"
+    },
+    {
+      "path": "samples/mapping.json",
+      "format": "JSON mapping of join identifiers",
+      "source": "self-made",
+      "license": "Apache-2.0",
+      "sha256": "91d0266149bdb269eb38af1a63984b5411003e64f1c79f79cc4d5d78b4c8fcff"
+    }
+  ],
+  "calculix_generation": {
+    "solver": "CalculiX CrunchiX (ccx)",
+    "calculix_version": "2.24",
+    "version_command": "ccx -v  ->  \"This is Version 2.24\"",
+    "build": "Built from the official ccx_2.24 source tarball (http://www.dhondt.de/ccx_2.24.src.tar.bz2) with SPOOLES 2.2 (netlib), system LAPACK/BLAS 3.12.1 and ARPACK 3.9.1 on Debian 13 x86_64, SPOOLES solver, single thread.",
+    "command": "ccx plate   (run in the directory containing plate.inp; ccx adds the .inp suffix)",
+    "input_conditions": {
+      "analysis_case_id": "ENG-CCX-PLATE-STATIC-001",
+      "model": "Cantilever plate 100 x 10 x 5 mm, 4 C3D8 elements, 20 nodes",
+      "units": "mm, N, MPa",
+      "material": "STEEL, linear elastic, E = 210000 MPa, nu = 0.3",
+      "boundary": "NSET FIXED (nodes 1, 6, 11, 16) fixed in directions 1-3",
+      "load": "NSET TIP (nodes 5, 10, 15, 20), *CLOAD TIP, 3, -25.0  (-100 N total in -z)",
+      "step": "*STATIC, one increment",
+      "outputs": "*NODE PRINT NSET=TIP U and *EL PRINT ELSET=PLATE S to .dat; *NODE FILE U and *EL FILE S to .frd"
+    },
+    "result_note": "The .frd header records the run date (20.december.2026) and time, so regenerating the file changes its SHA-256 even when the numeric results are identical.",
+    "generated_outside_ci": true
+  }
+}
